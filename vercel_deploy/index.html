@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestão — Altor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.0/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #0F172A;
+      --bg-2: #1E293B;
+      --bg-3: #334155;
+      --primary: #C9A961;
+      --primary-2: #A98F4E;
+      --text: #F1F5F9;
+      --text-dim: #94A3B8;
+      --border: #334155;
+      --success: #10B981;
+      --warn: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --gold: #FFD700;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button { font-family: inherit; cursor: pointer; }
+    input, select, textarea {
+      font-family: inherit;
+      background: var(--bg-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 6px;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    /* ----- LOGIN ----- */
+    #login-screen {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at top, #1E293B 0%, #0F172A 60%);
+    }
+    .login-box {
+      background: var(--bg-2);
+      padding: 40px;
+      border-radius: 12px;
+      width: 380px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .login-box h1 {
+      margin: 0 0 4px; color: var(--primary); font-size: 28px;
+      letter-spacing: 2px;
+    }
+    .login-box .subtitle { color: var(--text-dim); font-size: 12px; margin-bottom: 24px; }
+    .login-box label { display: block; font-size: 12px; margin: 12px 0 4px; color: var(--text-dim); }
+    .login-box button {
+      width: 100%; padding: 12px; background: var(--primary); color: #1A1A1A;
+      border: 0; border-radius: 6px; font-weight: 600; margin-top: 18px;
+      font-size: 14px;
+    }
+    .login-box button:hover { background: var(--primary-2); }
+    .login-error { color: var(--danger); font-size: 12px; margin-top: 10px; min-height: 18px; }
+    .login-config {
+      text-align: center; margin-top: 16px; font-size: 11px;
+      color: var(--text-dim);
+    }
+    .login-config a { color: var(--primary); cursor: pointer; }
+
+    /* ----- APP LAYOUT ----- */
+    #app { display: none; min-height: 100vh; }
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    aside.sidebar {
+      background: var(--bg-2);
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+      position: sticky; top: 0; height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand h2 { margin: 0; color: var(--primary); letter-spacing: 3px; font-size: 22px; }
+    .brand .tag { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; cursor: pointer;
+      border-left: 3px solid transparent;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .nav-item:hover { background: var(--bg-3); color: var(--text); }
+    .nav-item.active { background: var(--bg-3); color: var(--primary); border-left-color: var(--primary); }
+    .nav-section { font-size: 10px; color: var(--text-dim); padding: 16px 20px 6px; letter-spacing: 1px; text-transform: uppercase; }
+
+    main.content { padding: 24px; overflow-x: auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px;
+    }
+    .topbar h1 { margin: 0; font-size: 24px; }
+    .topbar .user-info {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--text-dim); font-size: 13px;
+    }
+    .topbar .user-info button {
+      background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px;
+    }
+    .topbar .user-info button:hover { color: var(--text); border-color: var(--primary); }
+
+    /* ----- KPIs ----- */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi {
+      background: var(--bg-2); padding: 20px; border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .kpi-label { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .kpi-value { font-size: 22px; font-weight: 600; margin-top: 8px; }
+    .kpi-value.success { color: var(--success); }
+    .kpi-value.danger { color: var(--danger); }
+    .kpi-value.warn { color: var(--warn); }
+    .kpi-sub { color: var(--text-dim); font-size: 11px; margin-top: 4px; }
+
+    /* ----- CARDS / GRID GENÉRICO ----- */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-2); border-radius: 10px; border: 1px solid var(--border);
+      padding: 20px; margin-bottom: 16px;
+    }
+    .card h3 { margin: 0 0 16px; font-size: 14px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* ----- TABELAS ----- */
+    table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    table th, table td {
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border);
+    }
+    table th { background: var(--bg-3); color: var(--text-dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    table tr:hover td { background: rgba(201, 169, 97, 0.04); }
+    table .actions { display: flex; gap: 6px; }
+    .btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 12px; }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: #1A1A1A; border: 0; font-weight: 600; }
+    .btn-primary:hover { background: var(--primary-2); }
+    .btn-danger { background: var(--danger); color: #fff; border: 0; }
+    .btn-success { background: var(--success); color: #fff; border: 0; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; display: inline-block; }
+    .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+    .badge-neutral { background: var(--bg-3); color: var(--text-dim); }
+
+    .toolbar {
+      display: flex; gap: 10px; align-items: center; margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .toolbar .search { flex: 1; min-width: 200px; max-width: 400px; }
+    .toolbar select { width: auto; }
+
+    /* ----- MODAL ----- */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-2); border-radius: 12px; border: 1px solid var(--border);
+      width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto;
+      padding: 24px;
+    }
+    .modal-lg { max-width: 900px; }
+    .modal h2 { margin: 0 0 20px; font-size: 18px; }
+    .modal-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-form .full { grid-column: 1 / -1; }
+    .modal-form label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    /* ----- ORÇAMENTOS — CARDS COLORIDOS ----- */
+    .grupo-cotacao {
+      background: var(--bg-2); border-radius: 10px; border: 1px solid var(--border);
+      padding: 16px; margin-bottom: 16px;
+    }
+    .grupo-cotacao h4 { margin: 0 0 4px; }
+    .grupo-cotacao .grupo-info { color: var(--text-dim); font-size: 12px; margin-bottom: 12px; }
+    .cards-cotacao { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .card-cotacao {
+      padding: 14px; border-radius: 8px; border: 2px solid; position: relative;
+      background: var(--bg-3);
+    }
+    .card-cotacao.verde     { border-color: var(--success); }
+    .card-cotacao.vermelho  { border-color: var(--danger); }
+    .card-cotacao.amarelo   { border-color: var(--warn); }
+    .card-cotacao.dourado   { border-color: var(--gold); box-shadow: 0 0 20px rgba(255, 215, 0, 0.25); }
+    .card-cotacao .selo {
+      position: absolute; top: -10px; right: 12px;
+      background: var(--gold); color: #1A1A1A; padding: 2px 10px;
+      font-size: 10px; font-weight: 700; border-radius: 999px; letter-spacing: 1px;
+    }
+    .card-cotacao .fornecedor { font-weight: 600; margin-bottom: 6px; }
+    .card-cotacao .valor { font-size: 18px; color: var(--primary); font-weight: 600; }
+    .card-cotacao .meta { font-size: 11px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+    .card-cotacao button { margin-top: 8px; }
+
+    /* ----- CRONOGRAMA ----- */
+    .etapa-row {
+      display: grid; grid-template-columns: 50px 1fr 80px 110px 110px 110px 130px 100px 30px;
+      gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      align-items: center; font-size: 13px;
+    }
+    .progress-bar.gasto > div { background: var(--success); }
+    .progress-bar.alerta > div { background: var(--warn); }
+    .progress-bar.estouro > div { background: var(--danger); }
+    .col-gasto-pct { font-weight: 600; }
+    .etapa-row:hover { background: rgba(201, 169, 97, 0.04); cursor: pointer; }
+    .etapa-row.head { background: var(--bg-3); color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; cursor: default; }
+    .etapa-row.head:hover { background: var(--bg-3); }
+    .progress-bar { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .progress-bar > div { height: 100%; background: var(--primary); transition: width 0.3s; }
+    .marco-tag { display: inline-block; padding: 2px 6px; background: var(--primary); color: #1A1A1A; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .etapa-drill {
+      grid-column: 1 / -1; padding: 14px 20px; background: var(--bg);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .etapa-drill h5 { margin: 0 0 8px; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+    .etapa-drill table { font-size: 12px; }
+    .etapa-drill table th, .etapa-drill table td { padding: 6px 10px; }
+    .toggle-icon { color: var(--text-dim); font-size: 11px; transition: transform 0.2s; }
+    .etapa-row.expanded .toggle-icon { transform: rotate(90deg); color: var(--primary); }
+    .col-comprometido { color: var(--info); }
+    .col-pago { color: var(--success); }
+
+    /* Badges de prioridade Compras */
+    .badge-urgente   { background: rgba(239,68,68,0.18); color: var(--danger); }
+    .badge-moderada  { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .badge-normal    { background: rgba(59,130,246,0.18); color: var(--info); }
+
+    /* Linhas estouradas no orçamento por etapa */
+    .row-estourou { background: rgba(239,68,68,0.07) !important; }
+    .negative { color: var(--danger); font-weight: 600; }
+
+    /* ----- INLINE SELECT ----- */
+    .inline-select {
+      padding: 4px 8px; font-size: 11px; border-radius: 999px;
+      background: var(--bg-3); border: 1px solid var(--border);
+      cursor: pointer; min-width: 120px;
+    }
+    .inline-select:hover { border-color: var(--primary); }
+
+    /* ----- PARCELAS ----- */
+    .parcelas-box {
+      grid-column: 1 / -1; background: var(--bg-3); border-radius: 8px;
+      padding: 14px; margin-top: 4px; border: 1px dashed var(--primary);
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+    }
+    .parcelas-box .full { grid-column: 1 / -1; }
+    .parcelas-toggle { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+    .parcelas-toggle input[type=checkbox] { width: auto; }
+
+    /* ----- HELPERS ----- */
+    .row { display: flex; gap: 10px; align-items: center; }
+    .right { margin-left: auto; }
+    .empty {
+      text-align: center; padding: 60px 20px;
+      color: var(--text-dim); font-size: 13px;
+    }
+    .loading {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ----- TOAST ----- */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 200;
+      padding: 12px 18px; border-radius: 8px; background: var(--bg-2);
+      border: 1px solid var(--border); color: var(--text);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      animation: slide-in 0.25s ease-out;
+    }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    @keyframes slide-in { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside.sidebar { position: relative; height: auto; }
+      .modal-form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========== TELA DE LOGIN ========== -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h1>ALTOR</h1>
+      <div class="subtitle">SISTEMA DE GESTÃO</div>
+
+      <form id="login-form">
+        <label>E-mail</label>
+        <input type="email" id="login-email" required autofocus />
+        <label>Senha</label>
+        <input type="password" id="login-senha" required />
+        <button type="submit" id="login-btn">Entrar</button>
+        <div class="login-error" id="login-error"></div>
+      </form>
+
+      <div class="login-config">
+        <a onclick="abrirConfig()">Configurar URL da API</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== APP PRINCIPAL ========== -->
+  <div id="app">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand"><h2>ALTOR</h2><div class="tag">GESTÃO</div></div>
+        <div class="nav-section">Visão Geral</div>
+        <div class="nav-item" data-route="dashboard">📊 Dashboard</div>
+        <div class="nav-item" data-route="agenda">📅 Agenda</div>
+
+        <div class="nav-section">Financeiro</div>
+        <div class="nav-item" data-route="contas-receber">💰 A Receber</div>
+        <div class="nav-item" data-route="contas-pagar">💸 A Pagar</div>
+        <div class="nav-item" data-route="dda">📥 DDA</div>
+
+        <div class="nav-section">Obra</div>
+        <div class="nav-item" data-route="empreendimentos">🏗️ Empreendimentos</div>
+        <div class="nav-item" data-route="cronograma">📐 Cronograma</div>
+        <div class="nav-item" data-route="orcamento-etapas">💵 Orçamento por Etapa</div>
+        <div class="nav-item" data-route="orcamentos">📋 Orçamentos</div>
+        <div class="nav-item" data-route="alocacao-orcamentos">🔗 Alocar Orçamentos</div>
+        <div class="nav-item" data-route="compras">🛒 Compras</div>
+        <div class="nav-item" data-route="medicoes">📏 Medições</div>
+
+        <div class="nav-section">Relatórios</div>
+        <div class="nav-item" data-route="relatorios">📄 Relatórios PDF</div>
+
+        <div class="nav-section">Cadastros</div>
+        <div class="nav-item" data-route="empresas">🏢 Empresas</div>
+        <div class="nav-item" data-route="clientes">👥 Clientes</div>
+
+        <div class="nav-section">Comercial / Jurídico</div>
+        <div class="nav-item" data-route="comissoes">🤝 Comissões</div>
+        <div class="nav-item" data-route="contratos">📑 Contratos</div>
+        <div class="nav-item" data-route="status-contratos">✅ Status Contratos</div>
+
+        <div class="nav-section" id="admin-section" style="display:none;">Admin</div>
+        <div class="nav-item" data-route="usuarios" id="nav-usuarios" style="display:none;">⚙️ Usuários</div>
+        <div class="nav-item" data-route="logs" id="nav-logs" style="display:none;">📜 Logs</div>
+      </aside>
+
+      <main class="content">
+        <div class="topbar">
+          <h1 id="page-title">Dashboard</h1>
+          <div class="user-info">
+            <span id="user-name"></span>
+            <button onclick="trocarSenha()">Trocar senha</button>
+            <button onclick="logout()">Sair</button>
+          </div>
+        </div>
+
+        <div id="main-content">
+          <!-- Renderizado dinamicamente -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ========== MODAL ========== -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <h2 id="modal-title">Título</h2>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div id="toast-container"></div>
+
+  <script>
+  /* ============================================================
+     CONFIGURAÇÃO — URL da API (Apps Script Web App)
+  ============================================================ */
+  const STORAGE_API_URL = 'altor_api_url';
+  const STORAGE_TOKEN = 'altor_token';
+  const STORAGE_USER = 'altor_user';
+
+  function getApiUrl() { return localStorage.getItem(STORAGE_API_URL) || ''; }
+  function setApiUrl(u) { localStorage.setItem(STORAGE_API_URL, u); }
+  function getToken() { return localStorage.getItem(STORAGE_TOKEN); }
+  function setToken(t) { localStorage.setItem(STORAGE_TOKEN, t); }
+  function getUser() { try { return JSON.parse(localStorage.getItem(STORAGE_USER)); } catch (e) { return null; } }
+  function setUser(u) { localStorage.setItem(STORAGE_USER, JSON.stringify(u)); }
+
+  function abrirConfig() {
+    const atual = getApiUrl();
+    const url = prompt('URL do Apps Script Web App (cole aqui a URL gerada no deploy):', atual || '');
+    if (url) {
+      setApiUrl(url.trim());
+      toast('URL salva. Faça login.', 'success');
+    }
+  }
+
+  /* ============================================================
+     CLIENTE DA API
+  ============================================================ */
+  async function api(action, params = {}, method = 'POST') {
+    const url = getApiUrl();
+    if (!url) {
+      abrirConfig();
+      throw new Error('Configure a URL da API primeiro.');
+    }
+    const body = Object.assign({ action, token: getToken() }, params);
+
+    try {
+      let resp;
+      if (method === 'GET') {
+        const qs = new URLSearchParams();
+        Object.keys(body).forEach(k => {
+          let v = body[k];
+          if (typeof v === 'object') v = JSON.stringify(v);
+          if (v !== undefined && v !== null) qs.append(k, v);
+        });
+        resp = await fetch(url + '?' + qs.toString());
+      } else {
+        // Apps Script web apps lidam mal com Content-Type:application/json + CORS preflight.
+        // Solução: enviar como texto puro (postData.contents recebe a string).
+        resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+      }
+      const data = await resp.json();
+      if (!data.ok && data.code === 'AUTH') {
+        // Sessão expirou
+        setToken('');
+        location.reload();
+        return data;
+      }
+      return data;
+    } catch (e) {
+      return { ok: false, error: 'Falha de rede: ' + e.message };
+    }
+  }
+
+  /* ============================================================
+     LOGIN / LOGOUT
+  ============================================================ */
+  document.getElementById('login-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    const errEl = document.getElementById('login-error');
+    const btn = document.getElementById('login-btn');
+    errEl.textContent = '';
+    btn.disabled = true; btn.textContent = 'Entrando...';
+    const resp = await api('login', { email, senha });
+    btn.disabled = false; btn.textContent = 'Entrar';
+    if (!resp.ok) {
+      errEl.textContent = resp.error || 'Falha no login';
+      return;
+    }
+    setToken(resp.token);
+    setUser(resp.usuario);
+    iniciarApp();
+  });
+
+  async function logout() {
+    if (!confirm('Sair do sistema?')) return;
+    await api('logout');
+    setToken(''); localStorage.removeItem(STORAGE_USER);
+    location.reload();
+  }
+
+  function iniciarApp() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    const u = getUser();
+    document.getElementById('user-name').textContent = u.nome + ' (' + u.perfil + ')';
+    if (u.perfil === 'ADMIN') {
+      document.getElementById('admin-section').style.display = 'block';
+      document.getElementById('nav-usuarios').style.display = 'flex';
+      document.getElementById('nav-logs').style.display = 'flex';
+    }
+    // Roteamento por sidebar
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.addEventListener('click', () => navegar(el.dataset.route));
+    });
+    navegar('dashboard');
+  }
+
+  /* ============================================================
+     ROTEADOR
+  ============================================================ */
+  let _activeRoute = '';
+  function navegar(rota) {
+    _activeRoute = rota;
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.route === rota);
+    });
+    const titles = {
+      dashboard: 'Dashboard',
+      agenda: 'Agenda — Próximos Vencimentos',
+      'contas-receber': 'Contas a Receber',
+      'contas-pagar': 'Contas a Pagar',
+      dda: 'DDA — Boletos Eletrônicos',
+      empreendimentos: 'Empreendimentos',
+      cronograma: 'Cronograma Físico-Financeiro',
+      'orcamento-etapas': 'Orçamento por Etapa',
+      orcamentos: 'Orçamentos & Cotações',
+      'alocacao-orcamentos': 'Alocação de Orçamentos por Obra',
+      compras: 'Gestão de Compras',
+      medicoes: 'Medições de Empreiteiros',
+      relatorios: 'Relatórios PDF',
+      empresas: 'Empresas / Fornecedores',
+      clientes: 'Clientes',
+      comissoes: 'Comissões',
+      contratos: 'Contratos',
+      'status-contratos': 'Status de Contratos',
+      usuarios: 'Usuários',
+      logs: 'Logs de Auditoria'
+    };
+    document.getElementById('page-title').textContent = titles[rota] || '—';
+    const main = document.getElementById('main-content');
+    main.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+
+    const renderers = {
+      dashboard: renderDashboard,
+      agenda: renderAgenda,
+      'contas-receber': () => renderListaGenerica('ContasReceber', schemaContasReceber),
+      'contas-pagar':   () => renderListaGenerica('ContasPagar', schemaContasPagar),
+      dda:              () => renderListaGenerica('DDA', schemaDDA),
+      empreendimentos:  () => renderListaGenerica('Empreendimentos', schemaEmpreendimentos),
+      cronograma: renderCronograma,
+      'orcamento-etapas': renderOrcamentoEtapas,
+      orcamentos: renderOrcamentos,
+      'alocacao-orcamentos': renderAlocacaoOrcamentos,
+      compras: renderCompras,
+      medicoes: renderMedicoes,
+      relatorios: renderRelatorios,
+      empresas:  () => renderListaGenerica('Empresas', schemaEmpresas),
+      clientes:  () => renderListaGenerica('Clientes', schemaClientes),
+      comissoes: () => renderListaGenerica('Comissoes', schemaComissoes),
+      contratos: () => renderListaGenerica('Contratos', schemaContratos),
+      'status-contratos': renderStatusContratos,
+      usuarios: renderUsuarios,
+      logs: renderLogs
+    };
+    const fn = renderers[rota];
+    if (fn) fn(); else main.innerHTML = '<div class="empty">Em construção</div>';
+  }
+
+  /* ============================================================
+     UTILITÁRIOS
+  ============================================================ */
+  function fmtBRL(v) {
+    const n = parseFloat(v) || 0;
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+  function fmtData(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return v;
+    return d.toLocaleDateString('pt-BR');
+  }
+  function fmtDataInput(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.toISOString().substring(0, 10);
+  }
+  function badgeStatus(status) {
+    const map = {
+      PAGO: 'success', PAGA: 'success', CONCLUIDA: 'success', ATIVO: 'success', VENCEDOR: 'success',
+      ABERTO: 'warn', PARCIAL: 'warn', PENDENTE: 'warn', EM_ANDAMENTO: 'warn', EM_OBRA: 'warn', PLANEJAMENTO: 'warn', A_PAGAR: 'warn', EM_ANALISE: 'warn',
+      ATRASADO: 'danger', ATRASADA: 'danger', INADIMPLENTE: 'danger', CANCELADO: 'danger', CANCELADA: 'danger', PERDEDOR: 'danger', DISTRATADO: 'danger',
+      RECEBIDO: 'info', VINCULADO_CP: 'info'
+    };
+    const cor = map[status] || 'neutral';
+    return `<span class="badge badge-${cor}">${status || '—'}</span>`;
+  }
+  function toast(msg, tipo = '') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + tipo;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+  function abrirModal(titulo, html, larga = false) {
+    document.getElementById('modal-title').textContent = titulo;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal').classList.toggle('modal-lg', larga);
+    document.getElementById('modal-overlay').classList.add('active');
+  }
+  function fecharModal() {
+    document.getElementById('modal-overlay').classList.remove('active');
+  }
+  document.getElementById('modal-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-overlay') fecharModal();
+  });
+
+  async function trocarSenha() {
+    const atual = prompt('Senha atual:');
+    if (!atual) return;
+    const nova = prompt('Nova senha (mínimo 6 caracteres):');
+    if (!nova) return;
+    const r = await api('change_password', { senha_atual: atual, senha_nova: nova });
+    if (r.ok) toast('Senha alterada', 'success');
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     DASHBOARD
+  ============================================================ */
+  let _charts = {};
+  function destruirCharts() {
+    Object.values(_charts).forEach(c => c.destroy());
+    _charts = {};
+  }
+
+  let _dashEmpId = ''; // '' = total empresa
+
+  async function renderDashboard() {
+    destruirCharts();
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos
+      .map(e => `<option value="${e.id}" ${e.id === _dashEmpId ? 'selected' : ''}>${e.nome}</option>`).join('');
+
+    main.innerHTML = `
+      <div class="toolbar">
+        <label style="color:var(--text-dim); font-size:12px;">Visualizar:</label>
+        <select id="dash-emp" style="width:auto; min-width:280px;">
+          <option value="" ${_dashEmpId === '' ? 'selected' : ''}>🏢 TOTAL DA EMPRESA</option>
+          ${empOpts}
+        </select>
+        <span id="dash-escopo" style="color:var(--text-dim); font-size:12px; margin-left:6px;"></span>
+      </div>
+      <div id="dash-conteudo"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    document.getElementById('dash-emp').addEventListener('change', (e) => {
+      _dashEmpId = e.target.value;
+      carregarDashboard();
+    });
+    carregarDashboard();
+  }
+
+  async function carregarDashboard() {
+    destruirCharts();
+    const cont = document.getElementById('dash-conteudo');
+    cont.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('dashboard', { empreendimento_id: _dashEmpId || '' });
+    if (!r.ok) { cont.innerHTML = '<div class="empty">Erro: ' + r.error + '</div>'; return; }
+    const i = r.indicadores;
+    const ctx = r.contexto || {};
+
+    // Atualiza badge do escopo
+    const escopoEl = document.getElementById('dash-escopo');
+    if (escopoEl) {
+      escopoEl.innerHTML = ctx.escopo === 'OBRA'
+        ? `<span class="badge badge-info">📊 Filtrando por: ${ctx.empreendimento_nome}</span>`
+        : `<span class="badge badge-success">📊 Visão consolidada da empresa</span>`;
+    }
+
+    cont.innerHTML = `
+      <!-- Bloco PRINCIPAL — KPIs do PERÍODO TOTAL (recebido / pago / saldo caixa) -->
+      <div class="card" style="border-left:4px solid var(--primary); padding:18px 20px;">
+        <h3 style="margin-bottom:12px;">💰 Período Total — ${ctx.empreendimento_nome || 'Total da Empresa'}</h3>
+        <div class="kpi-grid" style="margin-bottom:0;">
+          <div class="kpi" style="background:var(--bg-3);">
+            <div class="kpi-label">Total Recebido (Período Total)</div>
+            <div class="kpi-value success">${fmtBRL(i.total_recebido_acumulado)}</div>
+            <div class="kpi-sub">Soma de tudo que já entrou em caixa</div>
+          </div>
+          <div class="kpi" style="background:var(--bg-3);">
+            <div class="kpi-label">Total Pago (Período Total)</div>
+            <div class="kpi-value danger">${fmtBRL(i.total_pago_acumulado)}</div>
+            <div class="kpi-sub">Soma de tudo que já saiu de caixa</div>
+          </div>
+          <div class="kpi" style="background:var(--bg-3);">
+            <div class="kpi-label">Saldo em Caixa</div>
+            <div class="kpi-value ${i.saldo_caixa >= 0 ? 'success' : 'danger'}" style="font-size:26px;">
+              ${fmtBRL(i.saldo_caixa)}
+            </div>
+            <div class="kpi-sub">Recebido − Pago (caixa real)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco SECUNDÁRIO — KPIs operacionais -->
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">A Receber (Aberto)</div><div class="kpi-value success">${fmtBRL(i.total_receber_aberto)}</div><div class="kpi-sub">Próximos 30d: ${fmtBRL(i.a_receber_30d)}</div></div>
+        <div class="kpi"><div class="kpi-label">A Pagar (Aberto)</div><div class="kpi-value danger">${fmtBRL(i.total_pagar_aberto)}</div><div class="kpi-sub">Próximos 30d: ${fmtBRL(i.a_pagar_30d)}</div></div>
+        <div class="kpi"><div class="kpi-label">Saldo Projetado</div><div class="kpi-value ${i.saldo_projetado >= 0 ? 'success' : 'danger'}">${fmtBRL(i.saldo_projetado)}</div><div class="kpi-sub">A Receber − A Pagar</div></div>
+        <div class="kpi"><div class="kpi-label">Recebido no Mês</div><div class="kpi-value">${fmtBRL(i.recebido_mes)}</div><div class="kpi-sub">Pago no mês: ${fmtBRL(i.pago_mes)}</div></div>
+        <div class="kpi"><div class="kpi-label">Atrasados a Receber</div><div class="kpi-value warn">${i.qtd_atrasados_receber}</div><div class="kpi-sub">${fmtBRL(i.total_atrasado_receber)}</div></div>
+        <div class="kpi"><div class="kpi-label">Atrasados a Pagar</div><div class="kpi-value danger">${i.qtd_atrasados_pagar}</div><div class="kpi-sub">${fmtBRL(i.total_atrasado_pagar)}</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card"><h3>Fluxo dos Próximos 6 Meses</h3><canvas id="chart-fluxo" height="100"></canvas></div>
+        <div class="card"><h3>Gasto por Obra (R$ pago)</h3><canvas id="chart-obras" height="100"></canvas></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card"><h3>Contas a Pagar por Categoria</h3><canvas id="chart-categoria" height="100"></canvas></div>
+        ${ctx.escopo === 'EMPRESA' ? `<div class="card"><h3>Avanço Físico × Financeiro por Empreendimento</h3><canvas id="chart-avanco" height="100"></canvas></div>` : '<div></div>'}
+      </div>
+    `;
+
+    // Chart 1: fluxo 6 meses
+    _charts.fluxo = new Chart(document.getElementById('chart-fluxo'), {
+      type: 'bar',
+      data: {
+        labels: r.fluxo_6_meses.map(m => m.label),
+        datasets: [
+          { label: 'Receitas', data: r.fluxo_6_meses.map(m => m.receitas), backgroundColor: '#10B981' },
+          { label: 'Despesas', data: r.fluxo_6_meses.map(m => m.despesas), backgroundColor: '#EF4444' },
+          { label: 'Saldo', data: r.fluxo_6_meses.map(m => m.saldo), type: 'line', borderColor: '#C9A961', backgroundColor: '#C9A961', tension: 0.3 }
+        ]
+      },
+      options: chartOpts()
+    });
+
+    // Chart 2: categoria
+    const cats = Object.keys(r.contas_pagar_por_categoria);
+    _charts.cat = new Chart(document.getElementById('chart-categoria'), {
+      type: 'doughnut',
+      data: {
+        labels: cats,
+        datasets: [{
+          data: cats.map(c => r.contas_pagar_por_categoria[c]),
+          backgroundColor: ['#C9A961','#10B981','#3B82F6','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16','#F97316']
+        }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'right', labels: { color: '#94A3B8' } } } }
+    });
+
+    // Chart pizza POR OBRA — uma cor por obra mostrando quanto cada uma gastou (valor pago)
+    const obras = (r.gasto_por_obra || []);
+    const paletaObras = ['#C9A961','#10B981','#3B82F6','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16','#F97316','#A78BFA','#FB923C','#22D3EE','#F43F5E','#65A30D'];
+    if (obras.length) {
+      _charts.obras = new Chart(document.getElementById('chart-obras'), {
+        type: 'pie',
+        data: {
+          labels: obras.map(o => o.nome),
+          datasets: [{
+            data: obras.map(o => o.gasto),
+            backgroundColor: obras.map((_, i) => paletaObras[i % paletaObras.length])
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'right', labels: { color: '#94A3B8' } },
+            tooltip: {
+              callbacks: {
+                label: (ctxT) => {
+                  const total = obras.reduce((a, o) => a + o.gasto, 0) || 1;
+                  const v = ctxT.parsed;
+                  const pct = ((v / total) * 100).toFixed(1);
+                  return ctxT.label + ': ' + v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ' (' + pct + '%)';
+                }
+              }
+            }
+          }
+        }
+      });
+    } else {
+      const el = document.getElementById('chart-obras');
+      if (el) el.parentElement.innerHTML = '<h3>Gasto por Obra (R$ pago)</h3><div class="empty" style="padding:30px;">Nenhuma obra com gasto registrado.</div>';
+    }
+
+    // Chart 3: avanço por empreendimento (só faz sentido na visão da empresa)
+    if (ctx.escopo === 'EMPRESA' && r.avanco_obras.length) {
+      _charts.avanco = new Chart(document.getElementById('chart-avanco'), {
+        type: 'bar',
+        data: {
+          labels: r.avanco_obras.map(e => e.nome),
+          datasets: [
+            { label: '% Físico', data: r.avanco_obras.map(e => e.percentual_fisico), backgroundColor: '#C9A961' },
+            { label: '% Financeiro', data: r.avanco_obras.map(e => e.percentual_financeiro), backgroundColor: '#3B82F6' }
+          ]
+        },
+        options: chartOpts()
+      });
+    }
+  }
+
+  function chartOpts() {
+    return {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#94A3B8' } } },
+      scales: {
+        x: { ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } },
+        y: { ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } }
+      }
+    };
+  }
+
+  /* ============================================================
+     AGENDA
+  ============================================================ */
+  async function renderAgenda() {
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="toolbar">
+        <label>Próximos: </label>
+        <select id="agenda-dias" style="width:auto;">
+          <option value="7">7 dias</option>
+          <option value="15">15 dias</option>
+          <option value="30" selected>30 dias</option>
+          <option value="60">60 dias</option>
+          <option value="90">90 dias</option>
+        </select>
+      </div>
+      <div id="agenda-conteudo"></div>
+    `;
+    document.getElementById('agenda-dias').addEventListener('change', carregarAgenda);
+    carregarAgenda();
+  }
+
+  async function carregarAgenda() {
+    const dias = document.getElementById('agenda-dias').value;
+    const conteudo = document.getElementById('agenda-conteudo');
+    conteudo.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('agenda_proximos', { dias });
+    if (!r.ok) { conteudo.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    if (!r.eventos.length) { conteudo.innerHTML = '<div class="empty">Nada programado nesse período.</div>'; return; }
+    let html = '<div class="card"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Contraparte</th><th>Valor</th><th>Status (clique para alterar)</th></tr></thead><tbody>';
+    r.eventos.forEach(e => {
+      const cor = e.tipo === 'RECEBER' ? 'success' : 'danger';
+      const entidade = e.tipo === 'RECEBER' ? 'ContasReceber' : 'ContasPagar';
+      const opcoes = ['ABERTO','PARCIAL','PAGO','ATRASADO','CANCELADO'];
+      const sel = `<select class="inline-select" onchange="atualizarStatusInline('${entidade}','${e.id}', this.value)">
+        ${opcoes.map(o => `<option value="${o}" ${o === e.status ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>`;
+      html += `<tr>
+        <td>${fmtData(e.data_vencimento)}</td>
+        <td><span class="badge badge-${cor}">${e.tipo}</span></td>
+        <td>${e.descricao || ''}</td>
+        <td>${e.contraparte || ''}</td>
+        <td><strong>${fmtBRL(e.valor)}</strong></td>
+        <td>${sel}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    conteudo.innerHTML = html;
+  }
+
+  async function atualizarStatusInline(entidade, id, status) {
+    const r = await api('atualizar_status_rapido', { entidade, id, status });
+    if (r.ok) {
+      toast(status === 'PAGO' ? 'Marcado como PAGO (valor e data preenchidos)' : 'Status atualizado', 'success');
+      carregarAgenda();
+    } else {
+      toast(r.error, 'error');
+    }
+  }
+
+  /* ============================================================
+     LISTA GENÉRICA — usado por Empresas, Clientes, Empreendimentos,
+     ContasReceber, ContasPagar, DDA, Comissões, Contratos
+  ============================================================ */
+  let _cacheRefs = {}; // cache de referências (Empresas, Clientes, Empreendimentos)
+  async function carregarRefs(force = false) {
+    if (!force && _cacheRefs.empresas) return _cacheRefs;
+    const [e, c, em] = await Promise.all([
+      api('list', { entidade: 'Empresas' }, 'GET'),
+      api('list', { entidade: 'Clientes' }, 'GET'),
+      api('list', { entidade: 'Empreendimentos' }, 'GET')
+    ]);
+    _cacheRefs = {
+      empresas: (e.dados || []),
+      clientes: (c.dados || []),
+      empreendimentos: (em.dados || [])
+    };
+    return _cacheRefs;
+  }
+
+  async function renderListaGenerica(entidade, schema) {
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="toolbar">
+        <input class="search" id="busca" placeholder="Buscar..." />
+        <button class="btn btn-primary" onclick='abrirFormulario("${entidade}", null)'>+ Novo</button>
+      </div>
+      <div class="card" id="tabela-container"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    await carregarRefs();
+    const r = await api('list', { entidade, ordenar: schema.ordenarPor || 'criado_em:desc' }, 'GET');
+    if (!r.ok) { document.getElementById('tabela-container').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    let dados = r.dados || [];
+
+    function aplicarFiltro() {
+      const q = document.getElementById('busca').value.toLowerCase();
+      const filtrados = dados.filter(d => Object.values(d).some(v => ('' + v).toLowerCase().includes(q)));
+      desenhar(filtrados);
+    }
+    function desenhar(lista) {
+      if (!lista.length) {
+        document.getElementById('tabela-container').innerHTML = '<div class="empty">Nenhum registro.</div>';
+        return;
+      }
+      let html = '<table><thead><tr>';
+      schema.colunas.forEach(c => html += '<th>' + c.label + '</th>');
+      html += '<th>Ações</th></tr></thead><tbody>';
+      lista.forEach(d => {
+        html += '<tr>';
+        schema.colunas.forEach(c => {
+          let v = d[c.campo];
+          if (c.fmt === 'brl') v = fmtBRL(v);
+          else if (c.fmt === 'data') v = fmtData(v);
+          else if (c.fmt === 'badge') v = badgeStatus(v);
+          else if (c.fmt === 'ref-empresa') v = (_cacheRefs.empresas.find(e => e.id === v) || {}).nome_fantasia || (_cacheRefs.empresas.find(e => e.id === v) || {}).razao_social || '';
+          else if (c.fmt === 'ref-cliente') v = (_cacheRefs.clientes.find(e => e.id === v) || {}).nome_completo || '';
+          else if (c.fmt === 'ref-empreendimento') v = (_cacheRefs.empreendimentos.find(e => e.id === v) || {}).nome || '';
+          html += '<td>' + (v == null || v === '' ? '—' : v) + '</td>';
+        });
+        html += `<td class="actions">
+          <button class="btn btn-sm" onclick='abrirFormulario("${entidade}", ${JSON.stringify(d.id)})'>Editar</button>
+          ${schema.extraAcao ? schema.extraAcao(d) : ''}
+          <button class="btn btn-sm btn-danger" onclick='deletar("${entidade}", "${d.id}")'>Excluir</button>
+        </td></tr>`;
+      });
+      html += '</tbody></table>';
+      document.getElementById('tabela-container').innerHTML = html;
+    }
+    document.getElementById('busca').addEventListener('input', aplicarFiltro);
+    desenhar(dados);
+  }
+
+  async function deletar(entidade, id) {
+    if (!confirm('Excluir este registro? (apenas ADMIN pode excluir)')) return;
+    const r = await api('delete', { entidade, id });
+    if (r.ok) { toast('Excluído', 'success'); navegar(_activeRoute); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     FORMULÁRIO GENÉRICO (CRUD)
+  ============================================================ */
+  async function abrirFormulario(entidade, id) {
+    const schema = SCHEMAS_FORM[entidade];
+    if (!schema) { toast('Schema não definido para ' + entidade, 'error'); return; }
+
+    let registro = {};
+    if (id) {
+      const r = await api('get', { entidade, id }, 'GET');
+      if (!r.ok) { toast(r.error, 'error'); return; }
+      registro = r.dado;
+    }
+    await carregarRefs();
+
+    let html = '<form id="form-modal" class="modal-form">';
+    schema.campos.forEach(c => {
+      const v = registro[c.campo] != null ? registro[c.campo] : (c.default || '');
+      const cls = c.full ? ' class="full"' : '';
+      let input = '';
+      if (c.tipo === 'select') {
+        let opts = c.opcoes || [];
+        if (c.tipo_select === 'empresas') opts = _cacheRefs.empresas.map(e => ({ value: e.id, label: (e.nome_fantasia || e.razao_social) + ' — ' + (e.cnpj || '') }));
+        if (c.tipo_select === 'clientes') opts = _cacheRefs.clientes.map(e => ({ value: e.id, label: e.nome_completo + ' — ' + (e.cpf_cnpj || '') }));
+        if (c.tipo_select === 'empreendimentos') opts = _cacheRefs.empreendimentos.map(e => ({ value: e.id, label: e.nome }));
+        input = `<select name="${c.campo}" ${c.obrigatorio ? 'required' : ''}>
+          <option value="">— selecione —</option>
+          ${opts.map(o => `<option value="${o.value}" ${o.value == v ? 'selected' : ''}>${o.label}</option>`).join('')}
+        </select>`;
+      } else if (c.tipo === 'textarea') {
+        input = `<textarea name="${c.campo}" rows="3">${v || ''}</textarea>`;
+      } else if (c.tipo === 'date') {
+        input = `<input type="date" name="${c.campo}" value="${fmtDataInput(v)}" ${c.obrigatorio ? 'required' : ''} />`;
+      } else if (c.tipo === 'number' || c.tipo === 'money') {
+        input = `<input type="number" step="${c.step || '0.01'}" name="${c.campo}" value="${v || ''}" ${c.obrigatorio ? 'required' : ''} />`;
+      } else if (c.tipo === 'checkbox') {
+        input = `<input type="checkbox" name="${c.campo}" ${(v === true || v === 'TRUE' || v === 'true') ? 'checked' : ''} />`;
+      } else {
+        input = `<input type="${c.tipo || 'text'}" name="${c.campo}" value="${v || ''}" ${c.obrigatorio ? 'required' : ''} />`;
+      }
+      html += `<div${cls}><label>${c.label}${c.obrigatorio ? ' *' : ''}</label>${input}</div>`;
+    });
+    // Bloco de parcelamento (só na criação de CR/CP/Comissões)
+    const podeParcelar = !id && ['ContasReceber','ContasPagar','Comissoes'].includes(entidade);
+    if (podeParcelar) {
+      const labelValor = entidade === 'Comissoes' ? 'Valor TOTAL da comissão (será dividido)' : 'Valor TOTAL (será dividido)';
+      html += `
+        <div class="full" style="border-top:1px dashed var(--border); padding-top:14px; margin-top:6px;">
+          <div class="parcelas-toggle">
+            <input type="checkbox" id="chk-parcelar" onchange="document.getElementById('parcelas-config').style.display = this.checked ? 'grid' : 'none';" />
+            <label for="chk-parcelar" style="margin:0; font-size:13px; color: var(--primary); text-transform:none; letter-spacing:0; cursor:pointer;">
+              Gerar em parcelas (cria várias linhas independentes)
+            </label>
+          </div>
+          <div id="parcelas-config" class="parcelas-box" style="display:none;">
+            <div>
+              <label>Nº de parcelas</label>
+              <input type="number" id="parc-num" min="2" max="240" value="12" />
+            </div>
+            <div>
+              <label>Periodicidade</label>
+              <select id="parc-per">
+                <option value="MENSAL" selected>Mensal</option>
+                <option value="SEMANAL">Semanal</option>
+                <option value="QUINZENAL">Quinzenal</option>
+                <option value="BIMESTRAL">Bimestral</option>
+                <option value="TRIMESTRAL">Trimestral</option>
+                <option value="SEMESTRAL">Semestral</option>
+                <option value="ANUAL">Anual</option>
+              </select>
+            </div>
+            <div>
+              <label>Vencimento da 1ª parcela</label>
+              <input type="date" id="parc-data" />
+            </div>
+            <div class="full" style="font-size:11px; color: var(--text-dim);">
+              ⚠ ${labelValor}. As parcelas terão numeração 1/N, 2/N… e cada uma será uma linha independente.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    html += '</form>';
+    html += '<div class="modal-actions"><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" onclick="salvarFormulario(\'' + entidade + '\', \'' + (id || '') + '\')">Salvar</button></div>';
+
+    abrirModal((id ? 'Editar — ' : 'Novo — ') + (schema.titulo || entidade), html, schema.larga);
+  }
+
+  async function salvarFormulario(entidade, id) {
+    const form = document.getElementById('form-modal');
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const fd = new FormData(form);
+    const dados = {};
+    for (const [k, v] of fd.entries()) dados[k] = v;
+    // Checkboxes não enviam valor quando desmarcados — força false
+    SCHEMAS_FORM[entidade].campos.forEach(c => {
+      if (c.tipo === 'checkbox') dados[c.campo] = !!dados[c.campo];
+      if (c.tipo === 'number' || c.tipo === 'money') dados[c.campo] = dados[c.campo] === '' ? null : parseFloat(dados[c.campo]);
+    });
+
+    // Parcelar?
+    const chkParc = document.getElementById('chk-parcelar');
+    if (!id && chkParc && chkParc.checked) {
+      const numero = parseInt(document.getElementById('parc-num').value) || 0;
+      const periodicidade = document.getElementById('parc-per').value;
+      const primeiraData = document.getElementById('parc-data').value || dados.data_vencimento || dados.data_prevista || '';
+      if (numero < 2) { toast('Mínimo 2 parcelas', 'error'); return; }
+      if (!primeiraData) { toast('Informe a data da 1ª parcela', 'error'); return; }
+      const map = {
+        'ContasReceber': 'parcelar_cr',
+        'ContasPagar':   'parcelar_cp',
+        'Comissoes':     'parcelar_comissao'
+      };
+      const r = await api(map[entidade], { dados, parcelas: { numero_parcelas: numero, periodicidade, primeira_data: primeiraData } });
+      if (r.ok) { toast(`${r.qtd} parcelas geradas`, 'success'); fecharModal(); navegar(_activeRoute); }
+      else toast(r.error, 'error');
+      return;
+    }
+
+    const action = id ? 'update' : 'create';
+    const r = await api(action, { entidade, id, dados });
+    if (r.ok) { toast(id ? 'Atualizado' : 'Criado', 'success'); fecharModal(); navegar(_activeRoute); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     CRONOGRAMA
+  ============================================================ */
+  async function renderCronograma() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <label>Empreendimento:</label>
+        <select id="cron-emp" style="width:auto; min-width:300px;">
+          <option value="">— selecione —</option>
+          ${empOpts}
+        </select>
+      </div>
+      <div id="cron-conteudo"><div class="empty">Selecione um empreendimento para ver o cronograma.</div></div>
+    `;
+    document.getElementById('cron-emp').addEventListener('change', carregarCronograma);
+  }
+
+  async function carregarCronograma() {
+    const id = document.getElementById('cron-emp').value;
+    const conteudo = document.getElementById('cron-conteudo');
+    if (!id) { conteudo.innerHTML = '<div class="empty">Selecione um empreendimento para ver o cronograma.</div>'; return; }
+    conteudo.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('cronograma_obra', { empreendimento_id: id }, 'GET');
+    if (!r.ok) { conteudo.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+
+    const re = r.resumo;
+    _cacheCronograma = r.etapas; // guarda pro drill-down
+    const pctGastoTotal = re.custo_orcado_total > 0
+      ? Math.round((re.custo_pago_total / re.custo_orcado_total) * 1000) / 10
+      : 0;
+    let html = `
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">% Físico</div><div class="kpi-value">${re.percentual_fisico_total}%</div></div>
+        <div class="kpi"><div class="kpi-label">% Financeiro Comprometido</div><div class="kpi-value">${re.percentual_financeiro_total}%</div></div>
+        <div class="kpi"><div class="kpi-label">% Gasto (Pago ÷ Orçado)</div><div class="kpi-value ${pctGastoTotal > 100 ? 'danger' : (pctGastoTotal >= 90 ? 'warn' : 'success')}">${pctGastoTotal}%</div></div>
+        <div class="kpi"><div class="kpi-label">Orçado</div><div class="kpi-value">${fmtBRL(re.custo_orcado_total)}</div></div>
+        <div class="kpi"><div class="kpi-label">Comprometido</div><div class="kpi-value" style="color:var(--info);">${fmtBRL(re.custo_comprometido_total)}</div></div>
+        <div class="kpi"><div class="kpi-label">Pago</div><div class="kpi-value success">${fmtBRL(re.custo_pago_total)}</div></div>
+        <div class="kpi"><div class="kpi-label">Saldo Orçado</div><div class="kpi-value ${re.saldo_orcado >= 0 ? 'success' : 'danger'}">${fmtBRL(re.saldo_orcado)}</div></div>
+      </div>
+      <div class="card">
+        <h3>Etapas — EAP <span style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:11px; letter-spacing:0;">(clique na etapa para editar; clique no ▸ para ver orçamentos vencedores)</span></h3>
+        <div class="etapa-row head">
+          <div>Marco</div><div>Etapa</div><div>% Físico</div><div>Orçado</div><div>Comprometido</div><div>Pago</div><div>% Gasto</div><div>Status</div><div></div>
+        </div>
+    `;
+    r.etapas.forEach((e, idx) => {
+      const fis = parseFloat(e.percentual_fisico) || 0;
+      const pctGasto = parseFloat(e.percentual_gasto) || 0;
+      const pctGastoCap = Math.min(100, pctGasto); // barra cap em 100% visualmente
+      const corBarra = pctGasto > 100 ? 'estouro' : (pctGasto >= 90 ? 'alerta' : 'gasto');
+      const corTexto = pctGasto > 100 ? 'var(--danger)' : (pctGasto >= 90 ? 'var(--warn)' : 'var(--success)');
+      const temOrcs = (e.orcamentos_aprovados || []).length > 0;
+      html += `
+        <div class="etapa-row" id="etapa-row-${idx}">
+          <div onclick='editarEtapaCronogramaIdx(${idx})'><span class="marco-tag">${e.marco}</span></div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})'>
+            <strong>${e.etapa}</strong><br>
+            <span style="color: var(--text-dim); font-size:11px;">${e.descricao || ''}</span>
+          </div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})'>
+            ${fis.toFixed(0)}%
+            <div class="progress-bar"><div style="width:${fis}%"></div></div>
+          </div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})'>${fmtBRL(e.custo_orcado)}</div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})' class="col-comprometido">${fmtBRL(e.custo_comprometido)}</div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})' class="col-pago">${fmtBRL(e.custo_pago)}</div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})' title="Pago ÷ Orçado (ou Comprometido se Orçado vazio)">
+            <span class="col-gasto-pct" style="color:${corTexto};">${pctGasto.toFixed(1)}%</span>
+            <div class="progress-bar ${corBarra}"><div style="width:${pctGastoCap}%"></div></div>
+          </div>
+          <div onclick='editarEtapaCronogramaIdx(${idx})'>${badgeStatus(e.status)}</div>
+          <div onclick='toggleDrill(${idx}, event)' style="text-align:center;" title="${temOrcs ? 'Ver orçamentos vencedores' : 'Sem orçamentos vencedores'}">
+            <span class="toggle-icon" style="${temOrcs ? '' : 'opacity:0.3;'}">▸</span>
+          </div>
+        </div>
+        <div id="etapa-drill-${idx}" style="display:none;"></div>`;
+    });
+    html += '</div>';
+    conteudo.innerHTML = html;
+  }
+
+  let _cacheCronograma = [];
+
+  function editarEtapaCronogramaIdx(idx) {
+    const etapa = _cacheCronograma[idx];
+    if (etapa) editarEtapaCronograma(etapa);
+  }
+
+  function toggleDrill(idx, ev) {
+    if (ev) ev.stopPropagation();
+    const etapa = _cacheCronograma[idx];
+    if (!etapa) return;
+    const orcs = etapa.orcamentos_aprovados || [];
+    const drill = document.getElementById('etapa-drill-' + idx);
+    const row = document.getElementById('etapa-row-' + idx);
+    if (drill.style.display === 'none') {
+      if (!orcs.length) {
+        drill.innerHTML = `<div class="etapa-drill"><em style="color:var(--text-dim);">Nenhum orçamento marcado como VENCEDOR para esta etapa.</em></div>`;
+      } else {
+        let inner = `<div class="etapa-drill"><h5>Orçamentos vencedores — ${etapa.etapa}</h5><table><thead><tr>
+          <th>Material / Serviço</th><th>Fornecedor</th><th>Qtd</th><th>Un.</th><th>Total</th>
+        </tr></thead><tbody>`;
+        orcs.forEach(o => {
+          inner += `<tr>
+            <td>${o.material_servico || '—'}</td>
+            <td>${o.empresa_nome || '—'}</td>
+            <td>${o.quantidade || ''}</td>
+            <td>${o.unidade || ''}</td>
+            <td><strong>${fmtBRL(o.valor_total)}</strong></td>
+          </tr>`;
+        });
+        inner += '</tbody></table></div>';
+        drill.innerHTML = inner;
+      }
+      drill.style.display = 'block';
+      row.classList.add('expanded');
+    } else {
+      drill.style.display = 'none';
+      row.classList.remove('expanded');
+    }
+  }
+
+  function editarEtapaCronograma(etapa) {
+    const html = `
+      <form id="form-modal" class="modal-form">
+        <div><label>Etapa</label><input value="${etapa.etapa}" disabled /></div>
+        <div><label>Marco</label><input value="${etapa.marco}" disabled /></div>
+        <div class="full"><label>Descrição</label><input name="descricao" value="${etapa.descricao || ''}" /></div>
+        <div><label>Data início prevista</label><input type="date" name="data_inicio_prevista" value="${fmtDataInput(etapa.data_inicio_prevista)}" /></div>
+        <div><label>Data fim prevista</label><input type="date" name="data_fim_prevista" value="${fmtDataInput(etapa.data_fim_prevista)}" /></div>
+        <div><label>Data início real</label><input type="date" name="data_inicio_real" value="${fmtDataInput(etapa.data_inicio_real)}" /></div>
+        <div><label>Data fim real</label><input type="date" name="data_fim_real" value="${fmtDataInput(etapa.data_fim_real)}" /></div>
+        <div><label>Custo orçado</label><input type="number" step="0.01" name="custo_orcado" value="${etapa.custo_orcado || 0}" /></div>
+        <div><label>% Físico (0-100)</label><input type="number" step="1" min="0" max="100" name="percentual_fisico" value="${etapa.percentual_fisico || 0}" /></div>
+        <div><label>Peso na obra (0-1)</label><input type="number" step="0.01" min="0" max="1" name="peso" value="${etapa.peso || 0}" /></div>
+        <div>
+          <label>Status</label>
+          <select name="status">
+            ${['NAO_INICIADA','EM_ANDAMENTO','CONCLUIDA','ATRASADA','PAUSADA'].map(s => `<option ${s === etapa.status ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label>Empreiteira responsável</label>
+          <select name="responsavel_id">
+            <option value="">—</option>
+            ${_cacheRefs.empresas.map(e => `<option value="${e.id}" ${e.id === etapa.responsavel_id ? 'selected' : ''}>${e.nome_fantasia || e.razao_social}</option>`).join('')}
+          </select>
+        </div>
+        <div class="full"><label>Observações</label><textarea name="observacoes" rows="2">${etapa.observacoes || ''}</textarea></div>
+      </form>
+      <div class="modal-actions">
+        <button class="btn" onclick="fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarEtapaCronograma('${etapa.id}')">Salvar</button>
+      </div>`;
+    abrirModal('Editar etapa — ' + etapa.etapa, html, true);
+  }
+
+  async function salvarEtapaCronograma(id) {
+    const form = document.getElementById('form-modal');
+    const fd = new FormData(form);
+    const dados = {};
+    for (const [k, v] of fd.entries()) {
+      if (['custo_orcado','percentual_fisico','peso'].includes(k)) dados[k] = v === '' ? 0 : parseFloat(v);
+      else dados[k] = v;
+    }
+    const r = await api('update', { entidade: 'Cronograma', id, dados });
+    if (r.ok) { toast('Etapa atualizada', 'success'); fecharModal(); carregarCronograma(); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     ORÇAMENTOS
+  ============================================================ */
+  async function renderOrcamentos() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <label>Empreendimento:</label>
+        <select id="orc-emp" style="width:auto; min-width:260px;">
+          <option value="">Todos</option>
+          ${empOpts}
+        </select>
+        <button class="btn btn-primary right" onclick="abrirFormulario('Orcamentos', null)">+ Nova cotação</button>
+      </div>
+      <div id="orc-conteudo"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    document.getElementById('orc-emp').addEventListener('change', carregarOrcamentos);
+    carregarOrcamentos();
+  }
+
+  async function carregarOrcamentos() {
+    const id = document.getElementById('orc-emp').value;
+    const conteudo = document.getElementById('orc-conteudo');
+    conteudo.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('orcamento_grupos', { empreendimento_id: id || '' }, 'GET');
+    if (!r.ok) { conteudo.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    if (!r.grupos.length) { conteudo.innerHTML = '<div class="empty">Nenhuma cotação cadastrada. Clique em + Nova cotação.</div>'; return; }
+
+    let html = '';
+    r.grupos.forEach(g => {
+      const empNome = (_cacheRefs.empreendimentos.find(e => e.id === g.empreendimento_id) || {}).nome || '—';
+      html += `
+        <div class="grupo-cotacao">
+          <h4>${g.material_servico || '(sem nome)'} — <span style="color:var(--primary);">${g.etapa || ''}</span></h4>
+          <div class="grupo-info">
+            ${empNome} • Grupo: <strong>${g.grupo_cotacao}</strong> • Qtd: ${g.quantidade || 0} ${g.unidade || ''}
+            ${g.economia_potencial > 0 ? ' • <span style="color:var(--success);">Economia potencial: ' + fmtBRL(g.economia_potencial) + '</span>' : ''}
+          </div>
+          <div class="cards-cotacao">
+      `;
+      g.cards.forEach(c => {
+        html += `
+          <div class="card-cotacao ${c.cor || ''}">
+            ${c.cor === 'dourado' ? '<div class="selo">VENCEDOR</div>' : ''}
+            <div class="fornecedor">${c.empresa_nome}</div>
+            <div class="valor">${fmtBRL(c.valor_total)}</div>
+            <div class="meta">
+              Unitário: ${fmtBRL(c.valor_unitario)}<br>
+              Prazo: ${c.prazo_entrega_dias || '—'} dias<br>
+              Cond.: ${c.condicao_pagamento || '—'}<br>
+              Validade: ${fmtData(c.validade_proposta) || '—'}
+            </div>
+            <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="abrirFormulario('Orcamentos', '${c.id}')">Editar</button>
+              ${c.cor !== 'dourado' ? `<button class="btn btn-sm btn-success" onclick="marcarVencedor('${c.id}')">Vencedor</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="excluirOrcamento('${c.id}')">Excluir</button>
+            </div>
+          </div>`;
+      });
+      html += '</div></div>';
+    });
+    conteudo.innerHTML = html;
+
+    // Gráfico comparativo — UMA barra POR FORNECEDOR em cada grupo (material/etapa)
+    if (r.grupos.length) {
+      destruirCharts();
+
+      // 1) Coletar fornecedores únicos que cotaram em qualquer grupo
+      const fornecedoresMap = {};
+      r.grupos.forEach(g => g.cards.forEach(c => {
+        if (!fornecedoresMap[c.empresa_id]) fornecedoresMap[c.empresa_id] = c.empresa_nome;
+      }));
+      const fornecedores = Object.keys(fornecedoresMap);
+
+      // Paleta para fornecedores
+      const paleta = ['#C9A961','#10B981','#3B82F6','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16','#F97316','#A78BFA','#FB923C'];
+
+      // 2) Para cada fornecedor (= dataset), pegar valor em cada grupo (ou null)
+      const labels = r.grupos.map(g => (g.material_servico || '') + ' / ' + (g.etapa || ''));
+      const datasets = fornecedores.map((fid, idx) => ({
+        label: fornecedoresMap[fid],
+        backgroundColor: paleta[idx % paleta.length],
+        data: r.grupos.map(g => {
+          const card = g.cards.find(c => c.empresa_id === fid);
+          return card ? card.valor_total : null;
+        })
+      }));
+
+      // 3) Card 1: comparativo lado-a-lado (bar grouped) por fornecedor
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <h3>Comparativo por fornecedor — todos os orçamentos por grupo</h3>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:-8px; margin-bottom:10px;">
+          Cada cor = 1 fornecedor. Cada grupo no eixo X = 1 par (material × etapa).
+          Barras vazias significam que o fornecedor não cotou aquele item.
+        </div>
+        <canvas id="chart-orc" height="90"></canvas>
+      `;
+      conteudo.appendChild(div);
+      _charts.orc = new Chart(document.getElementById('chart-orc'), {
+        type: 'bar',
+        data: { labels, datasets },
+        options: Object.assign({}, chartOpts(), {
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94A3B8', boxWidth: 12 } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const v = ctx.parsed.y;
+                  return ctx.dataset.label + ': ' + (v == null ? '— sem cotação —' : (v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+                }
+              }
+            }
+          }
+        })
+      });
+
+      // 4) Card 2: total comprometido por etapa (somatório de orçamentos VENCEDOR)
+      // Agrupa por etapa e soma o valor do card vencedor (ou menor valor se não houver vencedor)
+      const porEtapa = {};
+      r.grupos.forEach(g => {
+        const venc = g.cards.find(c => c.status === 'VENCEDOR');
+        const valor = venc ? venc.valor_total : (g.menor_valor || 0);
+        const k = g.etapa || 'sem etapa';
+        porEtapa[k] = (porEtapa[k] || 0) + valor;
+      });
+      const etapasArr = Object.keys(porEtapa);
+      if (etapasArr.length) {
+        const div2 = document.createElement('div');
+        div2.className = 'card';
+        div2.innerHTML = '<h3>Total comprometido por etapa (somatório dos vencedores)</h3><canvas id="chart-orc-etapa" height="80"></canvas>';
+        conteudo.appendChild(div2);
+        _charts.orcEtapa = new Chart(document.getElementById('chart-orc-etapa'), {
+          type: 'bar',
+          data: {
+            labels: etapasArr,
+            datasets: [{
+              label: 'Total comprometido (R$)',
+              data: etapasArr.map(k => porEtapa[k]),
+              backgroundColor: '#C9A961'
+            }]
+          },
+          options: chartOpts()
+        });
+      }
+
+      // 5) Card 3: comparativo MIN x MAX x MÉDIA por grupo (mantém visão antiga)
+      const div3 = document.createElement('div');
+      div3.className = 'card';
+      div3.innerHTML = '<h3>Spread por grupo — menor / médio / maior</h3><canvas id="chart-orc-spread" height="80"></canvas>';
+      conteudo.appendChild(div3);
+      _charts.orcSpread = new Chart(document.getElementById('chart-orc-spread'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Menor valor', data: r.grupos.map(g => g.menor_valor || 0), backgroundColor: '#10B981' },
+            {
+              label: 'Valor médio',
+              data: r.grupos.map(g => {
+                const vals = g.cards.map(c => c.valor_total).filter(v => v > 0);
+                return vals.length ? vals.reduce((a,b)=>a+b,0) / vals.length : 0;
+              }),
+              backgroundColor: '#F59E0B'
+            },
+            { label: 'Maior valor', data: r.grupos.map(g => g.maior_valor || 0), backgroundColor: '#EF4444' }
+          ]
+        },
+        options: chartOpts()
+      });
+    }
+  }
+
+  async function marcarVencedor(id) {
+    if (!confirm('Marcar este orçamento como VENCEDOR?\n\nOs demais do mesmo grupo serão marcados como PERDEDOR e este orçamento será adicionado automaticamente à aba COMPRAS (status ABERTO).')) return;
+    const r = await api('orcamento_marcar_vencedor', { id });
+    if (r.ok) { toast('Vencedor marcado e Compra criada', 'success'); carregarOrcamentos(); }
+    else toast(r.error, 'error');
+  }
+
+  async function excluirOrcamento(id) {
+    if (!confirm('Excluir este orçamento?\n\nSe ele for VENCEDOR e tiver gerado uma Compra, será necessário excluir a Compra antes.')) return;
+    const r = await api('delete', { entidade: 'Orcamentos', id });
+    if (r.ok) { toast('Orçamento excluído', 'success'); carregarOrcamentos(); }
+    else toast(r.error || 'Erro ao excluir', 'error');
+  }
+
+  /* ============================================================
+     ALOCAÇÃO DE ORÇAMENTOS POR OBRA
+     - Lista todos orçamentos com select inline para empreendimento_id
+     - Filtro por obra (incluindo "SEM OBRA — não alocados")
+     - Permite reatribuir um orçamento a outra obra sem abrir o modal
+  ============================================================ */
+  let _cacheAloc = []; // todos os orçamentos
+  async function renderAlocacaoOrcamentos() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <input class="search" id="aloc-busca" placeholder="Buscar material, fornecedor, etapa, grupo..." />
+        <label style="color:var(--text-dim); font-size:12px;">Filtrar por obra:</label>
+        <select id="aloc-filtro" style="width:auto; min-width:240px;">
+          <option value="__TODOS">Todas as obras</option>
+          <option value="__SEMOBRA">⚠ Sem obra (não alocados)</option>
+          ${empOpts}
+        </select>
+        <button class="btn right" onclick="renderAlocacaoOrcamentos()">↻ Recarregar</button>
+      </div>
+      <div class="card" style="background:rgba(201,169,97,0.05); border-color:var(--primary); padding:12px 16px; margin-bottom:14px;">
+        <div style="font-size:12px; color:var(--text-dim);">
+          📌 Use o <strong>select da coluna OBRA</strong> para mover qualquer orçamento para outra obra.
+          Isso atualiza imediatamente o vínculo no banco e reflete no Dashboard, Cronograma e gráficos.
+        </div>
+      </div>
+      <div id="aloc-tabela"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    const r = await api('list', { entidade: 'Orcamentos', ordenar: 'criado_em:desc' }, 'GET');
+    if (!r.ok) { document.getElementById('aloc-tabela').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    _cacheAloc = r.dados || [];
+    document.getElementById('aloc-busca').addEventListener('input', desenharAlocacao);
+    document.getElementById('aloc-filtro').addEventListener('change', desenharAlocacao);
+    desenharAlocacao();
+  }
+
+  function desenharAlocacao() {
+    const cont = document.getElementById('aloc-tabela');
+    const q = (document.getElementById('aloc-busca').value || '').toLowerCase();
+    const filtro = document.getElementById('aloc-filtro').value;
+
+    let lista = _cacheAloc.slice();
+    if (filtro === '__SEMOBRA') {
+      lista = lista.filter(o => !o.empreendimento_id);
+    } else if (filtro && filtro !== '__TODOS') {
+      lista = lista.filter(o => o.empreendimento_id === filtro);
+    }
+    if (q) {
+      lista = lista.filter(o => Object.values(o).some(v => ('' + v).toLowerCase().includes(q)));
+    }
+
+    // Resumo: contagem por obra
+    const resumo = {};
+    _cacheAloc.forEach(o => {
+      const k = o.empreendimento_id || '__SEMOBRA';
+      resumo[k] = (resumo[k] || 0) + 1;
+    });
+    const semObra = resumo['__SEMOBRA'] || 0;
+
+    let resumoHtml = '<div class="grid-3" style="margin-bottom:14px;">';
+    resumoHtml += `<div class="kpi"><div class="kpi-label">Total de orçamentos</div><div class="kpi-value">${_cacheAloc.length}</div></div>`;
+    resumoHtml += `<div class="kpi"><div class="kpi-label">Sem obra alocada</div><div class="kpi-value ${semObra > 0 ? 'warn' : 'success'}">${semObra}</div><div class="kpi-sub">${semObra > 0 ? '⚠ precisam ser alocados' : 'tudo alocado'}</div></div>`;
+    resumoHtml += `<div class="kpi"><div class="kpi-label">Obras com orçamentos</div><div class="kpi-value">${_cacheRefs.empreendimentos.filter(e => resumo[e.id]).length}</div></div>`;
+    resumoHtml += '</div>';
+
+    if (!lista.length) {
+      cont.innerHTML = resumoHtml + '<div class="card"><div class="empty">Nenhum orçamento encontrado.</div></div>';
+      return;
+    }
+
+    let html = resumoHtml + '<div class="card" style="overflow-x:auto;"><table><thead><tr>';
+    html += '<th>Material / Serviço</th><th>Etapa</th><th>Fornecedor</th><th>Qtd</th><th>Valor Total</th><th>Status</th>';
+    html += '<th style="min-width:240px;">Obra (clique para alterar)</th>';
+    html += '</tr></thead><tbody>';
+
+    lista.forEach(o => {
+      const forn = (_cacheRefs.empresas.find(e => e.id === o.empresa_id) || {});
+      const fornNome = forn.nome_fantasia || forn.razao_social || '—';
+      const empOpts = _cacheRefs.empreendimentos
+        .map(e => `<option value="${e.id}" ${e.id === o.empreendimento_id ? 'selected' : ''}>${e.nome}</option>`).join('');
+      const corLinha = !o.empreendimento_id ? ' style="background:rgba(245,158,11,0.05);"' : '';
+      html += `<tr${corLinha}>
+        <td><strong>${o.material_servico || '—'}</strong><br><span style="color:var(--text-dim); font-size:11px;">${o.grupo_cotacao || ''}</span></td>
+        <td><span class="marco-tag">${o.etapa || '—'}</span></td>
+        <td>${fornNome}</td>
+        <td>${o.quantidade || ''} ${o.unidade || ''}</td>
+        <td><strong>${fmtBRL(o.valor_total)}</strong></td>
+        <td>${badgeStatus(o.status)}</td>
+        <td>
+          <select class="inline-select" style="min-width:220px;" onchange="alocarOrcamento('${o.id}', this.value)">
+            <option value="" ${!o.empreendimento_id ? 'selected' : ''}>⚠ — sem obra —</option>
+            ${empOpts}
+          </select>
+        </td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    cont.innerHTML = html;
+  }
+
+  async function alocarOrcamento(id, empreendimentoId) {
+    const r = await api('update', { entidade: 'Orcamentos', id, dados: { empreendimento_id: empreendimentoId || '' } });
+    if (r.ok) {
+      toast(empreendimentoId ? 'Orçamento alocado à obra' : 'Vínculo de obra removido', 'success');
+      // Atualiza cache local sem refetch completo
+      const reg = _cacheAloc.find(x => x.id === id);
+      if (reg) reg.empreendimento_id = empreendimentoId || '';
+      desenharAlocacao();
+    } else {
+      toast(r.error, 'error');
+    }
+  }
+
+  /* ============================================================
+     STATUS CONTRATOS (edição rápida do status)
+  ============================================================ */
+  async function renderStatusContratos() {
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="toolbar">
+        <input class="search" id="busca-cont" placeholder="Buscar por nº, parte, objeto..." />
+        <select id="filtro-status-cont" style="width:auto;">
+          <option value="">Todos os status</option>
+          <option value="EM_ELABORACAO">EM_ELABORACAO</option>
+          <option value="ATIVO">ATIVO</option>
+          <option value="DISTRATADO">DISTRATADO</option>
+          <option value="ENCERRADO">ENCERRADO</option>
+          <option value="INADIMPLENTE">INADIMPLENTE</option>
+        </select>
+      </div>
+      <div class="card" id="cont-tabela"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    await carregarRefs();
+    const r = await api('list', { entidade: 'Contratos', ordenar: 'data_assinatura:desc' }, 'GET');
+    if (!r.ok) { document.getElementById('cont-tabela').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    const dados = r.dados || [];
+
+    function desenhar() {
+      const q = document.getElementById('busca-cont').value.toLowerCase();
+      const stf = document.getElementById('filtro-status-cont').value;
+      const lista = dados.filter(d => {
+        if (stf && d.status !== stf) return false;
+        if (!q) return true;
+        return Object.values(d).some(v => ('' + v).toLowerCase().includes(q));
+      });
+      if (!lista.length) {
+        document.getElementById('cont-tabela').innerHTML = '<div class="empty">Nenhum contrato.</div>';
+        return;
+      }
+      const opcoes = ['EM_ELABORACAO','ATIVO','DISTRATADO','ENCERRADO','INADIMPLENTE'];
+      let html = '<table><thead><tr><th>Nº</th><th>Tipo</th><th>Parte</th><th>Empreendimento</th><th>Valor</th><th>Assinatura</th><th>Vigência fim</th><th>Status (clique)</th></tr></thead><tbody>';
+      lista.forEach(c => {
+        const empNome = (_cacheRefs.empreendimentos.find(e => e.id === c.empreendimento_id) || {}).nome || '—';
+        const sel = `<select class="inline-select" onchange="atualizarStatusContrato('${c.id}', this.value)">
+          ${opcoes.map(o => `<option value="${o}" ${o === c.status ? 'selected' : ''}>${o}</option>`).join('')}
+        </select>`;
+        html += `<tr>
+          <td><strong>${c.numero || '—'}</strong></td>
+          <td>${c.tipo || '—'}</td>
+          <td>${c.parte_nome || '—'}</td>
+          <td>${empNome}</td>
+          <td>${fmtBRL(c.valor_total)}</td>
+          <td>${fmtData(c.data_assinatura)}</td>
+          <td>${fmtData(c.data_vigencia_fim)}</td>
+          <td>${sel}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      document.getElementById('cont-tabela').innerHTML = html;
+    }
+    document.getElementById('busca-cont').addEventListener('input', desenhar);
+    document.getElementById('filtro-status-cont').addEventListener('change', desenhar);
+    desenhar();
+  }
+
+  async function atualizarStatusContrato(id, status) {
+    const r = await api('atualizar_status_rapido', { entidade: 'Contratos', id, status });
+    if (r.ok) toast('Status do contrato atualizado', 'success');
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     USUÁRIOS (ADMIN)
+  ============================================================ */
+  async function renderUsuarios() {
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="abrirNovoUsuario()">+ Novo usuário</button>
+      </div>
+      <div id="us-tabela"></div>
+    `;
+    const r = await api('usuarios_listar', {}, 'GET');
+    if (!r.ok) { document.getElementById('us-tabela').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    let html = '<div class="card"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Último login</th><th>Ações</th></tr></thead><tbody>';
+    r.dados.forEach(u => {
+      html += `<tr>
+        <td>${u.nome}</td><td>${u.email}</td>
+        <td><span class="badge badge-info">${u.perfil}</span></td>
+        <td>${u.ativo === true || u.ativo === 'TRUE' ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-danger">Não</span>'}</td>
+        <td>${u.ultimo_login || '—'}</td>
+        <td class="actions">
+          <button class="btn btn-sm" onclick="editarUsuario('${u.id}', '${u.nome.replace(/'/g, '')}', '${u.perfil}', ${u.ativo === true || u.ativo === 'TRUE'})">Editar</button>
+        </td></tr>`;
+    });
+    html += '</tbody></table></div>';
+    document.getElementById('us-tabela').innerHTML = html;
+  }
+
+  function abrirNovoUsuario() {
+    const html = `<form id="form-modal" class="modal-form">
+      <div><label>Nome *</label><input name="nome" required /></div>
+      <div><label>E-mail *</label><input type="email" name="email" required /></div>
+      <div><label>Senha (mín. 6) *</label><input type="password" name="senha" required minlength="6" /></div>
+      <div><label>Perfil</label><select name="perfil"><option value="OPERACIONAL">OPERACIONAL</option><option value="ADMIN">ADMIN</option></select></div>
+    </form>
+    <div class="modal-actions">
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarNovoUsuario()">Criar</button>
+    </div>`;
+    abrirModal('Novo usuário', html);
+  }
+  async function salvarNovoUsuario() {
+    const form = document.getElementById('form-modal');
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const fd = new FormData(form);
+    const dados = {}; for (const [k, v] of fd.entries()) dados[k] = v;
+    const r = await api('usuario_criar', { dados });
+    if (r.ok) { toast('Usuário criado', 'success'); fecharModal(); renderUsuarios(); }
+    else toast(r.error, 'error');
+  }
+
+  function editarUsuario(id, nome, perfil, ativo) {
+    const html = `<form id="form-modal" class="modal-form">
+      <div><label>Nome</label><input name="nome" value="${nome}" /></div>
+      <div><label>Perfil</label><select name="perfil"><option value="OPERACIONAL" ${perfil === 'OPERACIONAL' ? 'selected' : ''}>OPERACIONAL</option><option value="ADMIN" ${perfil === 'ADMIN' ? 'selected' : ''}>ADMIN</option></select></div>
+      <div><label>Nova senha (deixe vazio para não alterar)</label><input type="password" name="senha" /></div>
+      <div><label>Ativo</label><select name="ativo"><option value="true" ${ativo ? 'selected' : ''}>Sim</option><option value="false" ${!ativo ? 'selected' : ''}>Não</option></select></div>
+    </form>
+    <div class="modal-actions">
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEdicaoUsuario('${id}')">Salvar</button>
+    </div>`;
+    abrirModal('Editar usuário', html);
+  }
+  async function salvarEdicaoUsuario(id) {
+    const form = document.getElementById('form-modal');
+    const fd = new FormData(form);
+    const dados = {}; for (const [k, v] of fd.entries()) dados[k] = v;
+    if (!dados.senha) delete dados.senha;
+    dados.ativo = dados.ativo === 'true';
+    const r = await api('usuario_atualizar', { id, dados });
+    if (r.ok) { toast('Atualizado', 'success'); fecharModal(); renderUsuarios(); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     LOGS (ADMIN)
+  ============================================================ */
+  async function renderLogs() {
+    const main = document.getElementById('main-content');
+    main.innerHTML = '<div class="card" id="logs-tab"><div class="empty"><div class="loading"></div></div></div>';
+    const r = await api('logs', { limite: 200 }, 'GET');
+    if (!r.ok) { document.getElementById('logs-tab').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    let html = '<table><thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th></tr></thead><tbody>';
+    r.logs.forEach(l => {
+      html += `<tr>
+        <td>${l.timestamp}</td>
+        <td>${l.usuario_email}</td>
+        <td><span class="badge badge-info">${l.acao}</span></td>
+        <td>${l.entidade}</td>
+        <td><span style="font-family: monospace; font-size:11px;">${l.entidade_id || '—'}</span></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('logs-tab').innerHTML = html;
+  }
+
+  /* ============================================================
+     ORÇAMENTO POR ETAPA (visão financeira do cronograma)
+  ============================================================ */
+  async function renderOrcamentoEtapas() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <label>Empreendimento:</label>
+        <select id="orce-emp" style="width:auto; min-width:300px;">
+          <option value="">— selecione —</option>
+          ${empOpts}
+        </select>
+      </div>
+      <div id="orce-conteudo"><div class="empty">Selecione um empreendimento para ver/editar o orçamento por etapa.</div></div>
+    `;
+    document.getElementById('orce-emp').addEventListener('change', carregarOrcamentoEtapas);
+  }
+
+  async function carregarOrcamentoEtapas() {
+    const id = document.getElementById('orce-emp').value;
+    const cont = document.getElementById('orce-conteudo');
+    if (!id) { cont.innerHTML = '<div class="empty">Selecione um empreendimento.</div>'; return; }
+    cont.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('cronograma_orcamento', { empreendimento_id: id }, 'GET');
+    if (!r.ok) { cont.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    const re = r.resumo;
+    let html = `
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Orçado Total</div><div class="kpi-value">${fmtBRL(re.total_orcado)}</div></div>
+        <div class="kpi"><div class="kpi-label">Aprovado (Vencedores)</div><div class="kpi-value" style="color:var(--info);">${fmtBRL(re.total_aprovado)}</div><div class="kpi-sub">${re.percentual_aprovado}% do orçado</div></div>
+        <div class="kpi"><div class="kpi-label">Gasto (Pago)</div><div class="kpi-value success">${fmtBRL(re.total_gasto)}</div><div class="kpi-sub">${re.percentual_gasto}% do orçado</div></div>
+        <div class="kpi"><div class="kpi-label">Saldo (Orçado − Aprovado)</div><div class="kpi-value ${re.saldo_aprovado < 0 ? 'danger' : 'success'}">${fmtBRL(re.saldo_aprovado)}</div>${re.estourou_aprovado ? '<div class="kpi-sub" style="color:var(--danger);">⚠ Aprovado estourou o orçado</div>' : ''}</div>
+        <div class="kpi"><div class="kpi-label">Saldo (Orçado − Gasto)</div><div class="kpi-value ${re.saldo_gasto < 0 ? 'danger' : 'success'}">${fmtBRL(re.saldo_gasto)}</div>${re.estourou_gasto ? '<div class="kpi-sub" style="color:var(--danger);">⚠ Gasto estourou o orçado</div>' : ''}</div>
+      </div>
+      <div class="card">
+        <h3>Orçamento por etapa <span style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:11px; letter-spacing:0;">— edite o valor orçado direto na linha; aprovado vem dos orçamentos VENCEDORES; gasto vem das Contas a Pagar.</span></h3>
+        <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>Marco</th><th>Etapa</th>
+            <th style="text-align:right;">Orçado (editável)</th>
+            <th style="text-align:right;">Aprovado</th>
+            <th style="text-align:right;">% Aprovado</th>
+            <th style="text-align:right;">Gasto (Pago)</th>
+            <th style="text-align:right;">% Gasto</th>
+            <th style="text-align:right;">Saldo</th>
+          </tr></thead>
+          <tbody>`;
+    r.etapas.forEach(e => {
+      const estourou = e.estourou_aprovado || e.estourou_gasto;
+      const cls = estourou ? 'row-estourou' : '';
+      const corPct = e.estourou_gasto ? 'danger' : (e.percentual_gasto >= 90 ? 'warn' : '');
+      html += `<tr class="${cls}">
+        <td><span class="marco-tag">${e.marco}</span></td>
+        <td><strong>${e.etapa}</strong><br><span style="color:var(--text-dim); font-size:11px;">${e.descricao || ''}</span></td>
+        <td style="text-align:right;">
+          <input type="number" step="0.01" min="0" value="${e.custo_orcado || 0}"
+            data-etapa-id="${e.id}" class="orce-input"
+            style="width:140px; text-align:right; padding:4px 8px;" />
+        </td>
+        <td style="text-align:right; color:var(--info);">${fmtBRL(e.aprovado)}</td>
+        <td style="text-align:right;" class="${e.estourou_aprovado ? 'negative' : ''}">${e.percentual_aprovado}%</td>
+        <td style="text-align:right; color:var(--success);">${fmtBRL(e.gasto)}</td>
+        <td style="text-align:right;" class="${corPct === 'danger' ? 'negative' : ''}">${e.percentual_gasto}%</td>
+        <td style="text-align:right;" class="${e.saldo_aprovado < 0 ? 'negative' : ''}">${fmtBRL(e.saldo_aprovado)}</td>
+      </tr>`;
+    });
+    html += `</tbody></table></div></div>
+      <div style="font-size:12px; color:var(--text-dim); margin-top:8px;">
+        Pressione <kbd>Tab</kbd> ou clique fora do campo para salvar o valor orçado.
+        Linhas em vermelho indicam estouro de orçamento.
+      </div>`;
+    cont.innerHTML = html;
+
+    // Listener para salvar inline
+    cont.querySelectorAll('.orce-input').forEach(inp => {
+      inp.addEventListener('change', async (ev) => {
+        const id = ev.target.dataset.etapaId;
+        const v = ev.target.value;
+        const r = await api('cronograma_atualizar_orcamento', { id, custo_orcado: v });
+        if (r.ok) { toast('Orçado atualizado', 'success'); carregarOrcamentoEtapas(); }
+        else toast(r.error, 'error');
+      });
+    });
+  }
+
+  /* ============================================================
+     COMPRAS — gestão de compras (gerada do orçamento vencedor)
+  ============================================================ */
+  async function renderCompras() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <input class="search" id="cmp-busca" placeholder="Buscar material, fornecedor, etapa..." />
+        <label>Obra:</label>
+        <select id="cmp-obra" style="width:auto;"><option value="">Todas</option>${empOpts}</select>
+        <label>Status:</label>
+        <select id="cmp-status" style="width:auto;">
+          <option value="">Todos</option>
+          <option value="ABERTO">ABERTO</option>
+          <option value="EM_NEGOCIACAO">EM_NEGOCIACAO</option>
+          <option value="COMPRADO">COMPRADO</option>
+          <option value="RECEBIDO">RECEBIDO</option>
+          <option value="CANCELADO">CANCELADO</option>
+        </select>
+        <label>Prioridade:</label>
+        <select id="cmp-pri" style="width:auto;">
+          <option value="">Todas</option>
+          <option value="URGENTE">URGENTE</option>
+          <option value="MODERADA">MODERADA</option>
+          <option value="NORMAL">NORMAL</option>
+        </select>
+        <button class="btn right" onclick="renderCompras()">↻ Recarregar</button>
+      </div>
+      <div id="cmp-tab"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    ['cmp-busca','cmp-obra','cmp-status','cmp-pri'].forEach(id =>
+      document.getElementById(id).addEventListener('input', carregarCompras));
+    ['cmp-obra','cmp-status','cmp-pri'].forEach(id =>
+      document.getElementById(id).addEventListener('change', carregarCompras));
+    carregarCompras();
+  }
+
+  async function carregarCompras() {
+    const obra = document.getElementById('cmp-obra').value;
+    const status = document.getElementById('cmp-status').value;
+    const pri = document.getElementById('cmp-pri').value;
+    const q = document.getElementById('cmp-busca').value.toLowerCase();
+    const cont = document.getElementById('cmp-tab');
+    cont.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('compras_listar', { empreendimento_id: obra, status, prioridade: pri }, 'GET');
+    if (!r.ok) { cont.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    let lista = r.dados || [];
+    if (q) lista = lista.filter(c => Object.values(c).some(v => ('' + v).toLowerCase().includes(q)));
+    if (!lista.length) { cont.innerHTML = '<div class="card"><div class="empty">Nenhuma compra encontrada.</div></div>'; return; }
+
+    // KPIs rápidos
+    const totAberto = lista.filter(c => c.status === 'ABERTO' || c.status === 'EM_NEGOCIACAO').reduce((a,c) => a + (parseFloat(c.valor_total)||0), 0);
+    const qtdUrg = lista.filter(c => c.prioridade === 'URGENTE' && c.status !== 'COMPRADO' && c.status !== 'RECEBIDO' && c.status !== 'CANCELADO').length;
+    let html = `<div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total filtrado</div><div class="kpi-value">${lista.length}</div></div>
+      <div class="kpi"><div class="kpi-label">Em aberto (R$)</div><div class="kpi-value warn">${fmtBRL(totAberto)}</div></div>
+      <div class="kpi"><div class="kpi-label">Urgentes pendentes</div><div class="kpi-value danger">${qtdUrg}</div></div>
+    </div>`;
+
+    html += '<div class="card" style="overflow-x:auto;"><table><thead><tr>';
+    html += '<th>Material / Serviço</th><th>Obra</th><th>Etapa</th><th>Fornecedor</th><th>Qtd</th><th>Valor</th>';
+    html += '<th>Aprovado em</th><th>Prioridade</th><th>Status</th></tr></thead><tbody>';
+    lista.forEach(c => {
+      const opcoesStatus = ['ABERTO','EM_NEGOCIACAO','COMPRADO','RECEBIDO','CANCELADO'];
+      const opcoesPri = ['URGENTE','MODERADA','NORMAL'];
+      const selStatus = `<select class="inline-select" onchange="alterarStatusCompra('${c.id}', this.value)">
+        ${opcoesStatus.map(o => `<option value="${o}" ${o === c.status ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>`;
+      const selPri = `<select class="inline-select" onchange="alterarPrioridadeCompra('${c.id}', this.value)">
+        ${opcoesPri.map(o => `<option value="${o}" ${o === c.prioridade ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>`;
+      const corPri = c.prioridade === 'URGENTE' ? 'badge-urgente' :
+                     c.prioridade === 'MODERADA' ? 'badge-moderada' : 'badge-normal';
+      html += `<tr>
+        <td><strong>${c.material_servico || '—'}</strong><br><span style="color:var(--text-dim); font-size:11px;">${c.descricao_detalhada || ''}</span></td>
+        <td>${c.empreendimento_nome || '—'}</td>
+        <td><span class="marco-tag">${c.etapa || '—'}</span></td>
+        <td>${c.empresa_nome || '—'}</td>
+        <td>${c.quantidade || ''} ${c.unidade || ''}</td>
+        <td><strong>${fmtBRL(c.valor_total)}</strong></td>
+        <td>${fmtData(c.data_aprovacao)}</td>
+        <td>${selPri}<br><span class="badge ${corPri}" style="margin-top:4px; display:inline-block;">${c.prioridade}</span></td>
+        <td>${selStatus}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    cont.innerHTML = html;
+  }
+
+  async function alterarStatusCompra(id, status) {
+    const r = await api('compras_atualizar_status', { id, status });
+    if (r.ok) { toast('Status atualizado', 'success'); carregarCompras(); }
+    else toast(r.error, 'error');
+  }
+  async function alterarPrioridadeCompra(id, prioridade) {
+    const r = await api('compras_atualizar_prioridade', { id, prioridade });
+    if (r.ok) { toast('Prioridade atualizada', 'success'); carregarCompras(); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     MEDIÇÕES DE EMPREITEIROS
+  ============================================================ */
+  async function renderMedicoes() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    const fornOpts = _cacheRefs.empresas.filter(e => (e.categoria === 'EMPREITEIRA' || !e.categoria))
+      .map(e => `<option value="${e.id}">${e.nome_fantasia || e.razao_social}</option>`).join('');
+    main.innerHTML = `
+      <div class="toolbar">
+        <label>Obra:</label>
+        <select id="med-obra" style="width:auto;"><option value="">Todas</option>${empOpts}</select>
+        <label>Empreiteira:</label>
+        <select id="med-emp" style="width:auto;"><option value="">Todas</option>${fornOpts}</select>
+        <button class="btn btn-primary right" onclick="abrirFormulario('Medicoes', null)">+ Nova medição</button>
+      </div>
+      <div id="med-cont"><div class="empty"><div class="loading"></div></div></div>
+    `;
+    document.getElementById('med-obra').addEventListener('change', carregarMedicoes);
+    document.getElementById('med-emp').addEventListener('change', carregarMedicoes);
+    carregarMedicoes();
+  }
+
+  async function carregarMedicoes() {
+    const obra = document.getElementById('med-obra').value;
+    const emp = document.getElementById('med-emp').value;
+    const cont = document.getElementById('med-cont');
+    cont.innerHTML = '<div class="empty"><div class="loading"></div></div>';
+    const r = await api('medicoes_resumo', { empreendimento_id: obra, empresa_id: emp }, 'GET');
+    if (!r.ok) { cont.innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
+    if (!r.grupos.length) {
+      cont.innerHTML = '<div class="card"><div class="empty">Nenhuma medição cadastrada. Clique em + Nova medição.</div></div>';
+      return;
+    }
+    let html = '';
+    r.grupos.forEach(g => {
+      const estourou = g.valor_medido_total > g.valor_orcado && g.valor_orcado > 0;
+      const corPct = g.percentual_executado > 100 ? 'danger' : (g.percentual_executado >= 90 ? 'warn' : 'success');
+      html += `
+        <div class="card" style="${estourou ? 'border-left:4px solid var(--danger);' : 'border-left:4px solid var(--primary);'}">
+          <h3>${g.empresa_nome} <span style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:12px; letter-spacing:0;">— ${g.empreendimento_nome} • ${g.descricao || '(sem descrição)'} ${g.etapa ? '• ' + g.etapa : ''}</span></h3>
+          <div class="kpi-grid" style="margin-bottom:12px;">
+            <div class="kpi" style="background:var(--bg-3);"><div class="kpi-label">Valor Orçado (Empreitada)</div><div class="kpi-value">${fmtBRL(g.valor_orcado)}</div></div>
+            <div class="kpi" style="background:var(--bg-3);"><div class="kpi-label">Medido até agora</div><div class="kpi-value ${corPct}">${fmtBRL(g.valor_medido_total)}</div><div class="kpi-sub">${g.percentual_executado}% do orçado</div></div>
+            <div class="kpi" style="background:var(--bg-3);"><div class="kpi-label">Pago</div><div class="kpi-value success">${fmtBRL(g.valor_pago_total)}</div><div class="kpi-sub">${g.percentual_pago}% do orçado</div></div>
+            <div class="kpi" style="background:var(--bg-3);"><div class="kpi-label">Saldo Orçado</div><div class="kpi-value ${g.saldo_orcado_restante < 0 ? 'danger' : 'success'}">${fmtBRL(g.saldo_orcado_restante)}</div></div>
+            <div class="kpi" style="background:var(--bg-3);"><div class="kpi-label">A pagar (medido − pago)</div><div class="kpi-value warn">${fmtBRL(g.saldo_a_pagar)}</div></div>
+          </div>
+          <table>
+            <thead><tr><th>Nº</th><th>Data</th><th>%</th><th>Valor</th><th>Status</th><th>CP</th><th>Ações</th></tr></thead>
+            <tbody>`;
+      g.medicoes.forEach(m => {
+        html += `<tr>
+          <td>${m.numero_medicao || '—'}</td>
+          <td>${fmtData(m.data_medicao)}</td>
+          <td>${m.percentual_medicao || 0}%</td>
+          <td><strong>${fmtBRL(m.valor_medicao)}</strong></td>
+          <td>${badgeStatus(m.status)}</td>
+          <td>${m.conta_pagar_id ? `<span class="badge badge-info">${m.conta_pagar_id.substring(0,12)}...</span>` : '—'}</td>
+          <td class="actions">
+            <button class="btn btn-sm" onclick="abrirFormulario('Medicoes','${m.id}')">Editar</button>
+            ${!m.conta_pagar_id && (m.status === 'MEDIDA' || m.status === 'PREVISTA') ?
+              `<button class="btn btn-sm btn-success" onclick="aprovarMedicao('${m.id}')">Aprovar → CP</button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick='deletar("Medicoes", "${m.id}")'>Excluir</button>
+          </td>
+        </tr>`;
+      });
+      html += '</tbody></table></div>';
+    });
+    cont.innerHTML = html;
+  }
+
+  async function aprovarMedicao(id) {
+    if (!confirm('Aprovar esta medição? Será gerada uma Conta a Pagar para o valor da medição.')) return;
+    const r = await api('medicao_aprovar_gerar_cp', { id });
+    if (r.ok) { toast('Medição aprovada — CP gerada', 'success'); carregarMedicoes(); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     RELATÓRIOS PDF (semanal / quinzenal)
+  ============================================================ */
+  async function renderRelatorios() {
+    const main = document.getElementById('main-content');
+    await carregarRefs();
+    const empOpts = _cacheRefs.empreendimentos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+    main.innerHTML = `
+      <div class="card">
+        <h3>Gerar relatório em PDF</h3>
+        <div class="modal-form">
+          <div>
+            <label>Período</label>
+            <select id="rel-tipo">
+              <option value="semanal">Semanal (últimos 7 dias)</option>
+              <option value="quinzenal">Quinzenal (últimos 15 dias)</option>
+              <option value="mensal">Mensal (últimos 30 dias)</option>
+            </select>
+          </div>
+          <div>
+            <label>Empreendimento</label>
+            <select id="rel-emp">
+              <option value="">— Total da Empresa —</option>
+              ${empOpts}
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start; margin-top:14px;">
+          <button class="btn btn-primary" onclick="gerarRelatorioPDF()">📄 Gerar PDF</button>
+          <button class="btn" onclick="visualizarRelatorio()">👁 Visualizar dados</button>
+        </div>
+      </div>
+      <div id="rel-preview"></div>
+    `;
+  }
+
+  async function _carregarDadosRelatorio() {
+    const tipo = document.getElementById('rel-tipo').value;
+    const empreendimento_id = document.getElementById('rel-emp').value || '';
+    const r = await api('relatorio_dados', { tipo, empreendimento_id }, 'GET');
+    if (!r.ok) { toast(r.error, 'error'); return null; }
+    return r.relatorio;
+  }
+
+  async function visualizarRelatorio() {
+    const dados = await _carregarDadosRelatorio();
+    if (!dados) return;
+    const cont = document.getElementById('rel-preview');
+    cont.innerHTML = `
+      <div class="card">
+        <h3>Pré-visualização — ${dados.tipo.toUpperCase()} — ${dados.empreendimento_nome}</h3>
+        <div style="color:var(--text-dim); font-size:12px; margin-bottom:14px;">Período: ${fmtData(dados.periodo_inicio)} — ${fmtData(dados.periodo_fim)}</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Recebido no período</div><div class="kpi-value success">${fmtBRL(dados.total_recebido)}</div><div class="kpi-sub">${dados.qtd_recebidos} recebimentos</div></div>
+          <div class="kpi"><div class="kpi-label">Pago no período</div><div class="kpi-value danger">${fmtBRL(dados.total_pago)}</div><div class="kpi-sub">${dados.qtd_pagos} pagamentos</div></div>
+          <div class="kpi"><div class="kpi-label">Saldo do período</div><div class="kpi-value ${dados.saldo >= 0 ? 'success' : 'danger'}">${fmtBRL(dados.saldo)}</div></div>
+          <div class="kpi"><div class="kpi-label">Atrasados a Receber</div><div class="kpi-value warn">${dados.qtd_atrasados_receber}</div><div class="kpi-sub">${fmtBRL(dados.total_atrasado_receber)}</div></div>
+          <div class="kpi"><div class="kpi-label">Atrasados a Pagar</div><div class="kpi-value danger">${dados.qtd_atrasados_pagar}</div><div class="kpi-sub">${fmtBRL(dados.total_atrasado_pagar)}</div></div>
+          <div class="kpi"><div class="kpi-label">Compras urgentes</div><div class="kpi-value warn">${dados.compras_urgentes}</div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function gerarRelatorioPDF() {
+    const dados = await _carregarDadosRelatorio();
+    if (!dados) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    let y = 50;
+
+    // Cabeçalho
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageW, 70, 'F');
+    doc.setTextColor(201, 169, 97);
+    doc.setFontSize(20).setFont(undefined, 'bold');
+    doc.text('ALTOR — Relatório ' + dados.tipo.toUpperCase(), 40, 35);
+    doc.setTextColor(255);
+    doc.setFontSize(10).setFont(undefined, 'normal');
+    doc.text(dados.empreendimento_nome, 40, 55);
+    doc.text('Período: ' + fmtData(dados.periodo_inicio) + ' — ' + fmtData(dados.periodo_fim), pageW - 250, 55);
+
+    y = 110;
+    doc.setTextColor(0);
+    doc.setFontSize(13).setFont(undefined, 'bold');
+    doc.text('Resumo Financeiro do Período', 40, y); y += 18;
+    doc.setFontSize(10).setFont(undefined, 'normal');
+
+    doc.autoTable({
+      startY: y,
+      head: [['Indicador', 'Valor']],
+      body: [
+        ['Recebido no período (' + dados.qtd_recebidos + ')',  fmtBRL(dados.total_recebido)],
+        ['Pago no período ('     + dados.qtd_pagos     + ')',  fmtBRL(dados.total_pago)],
+        ['Saldo do período',                                   fmtBRL(dados.saldo)],
+        ['A receber no próximo período',                       fmtBRL(dados.a_receber_proximo_periodo)],
+        ['A pagar no próximo período',                         fmtBRL(dados.a_pagar_proximo_periodo)],
+        ['Atrasados a receber (' + dados.qtd_atrasados_receber + ')', fmtBRL(dados.total_atrasado_receber)],
+        ['Atrasados a pagar ('   + dados.qtd_atrasados_pagar   + ')', fmtBRL(dados.total_atrasado_pagar)]
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [201, 169, 97], textColor: 26 },
+      styles: { fontSize: 9, cellPadding: 6 },
+      columnStyles: { 1: { halign: 'right' } }
+    });
+    y = doc.lastAutoTable.finalY + 24;
+
+    if (dados.avanco_obras && dados.avanco_obras.length) {
+      doc.setFontSize(13).setFont(undefined, 'bold');
+      doc.text('Avanço das Obras', 40, y); y += 6;
+      doc.autoTable({
+        startY: y + 8,
+        head: [['Obra', 'Status', '% Físico', 'Orçado', 'Gasto (Pago)']],
+        body: dados.avanco_obras.map(o => [
+          o.nome, o.status || '—', (o.percentual_fisico || 0) + '%', fmtBRL(o.orcado), fmtBRL(o.gasto)
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [201, 169, 97], textColor: 26 },
+        styles: { fontSize: 9, cellPadding: 6 },
+        columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } }
+      });
+      y = doc.lastAutoTable.finalY + 24;
+    }
+
+    if (y > 720) { doc.addPage(); y = 50; }
+    doc.setFontSize(13).setFont(undefined, 'bold');
+    doc.text('Compras & Medições', 40, y); y += 6;
+    doc.autoTable({
+      startY: y + 8,
+      head: [['Indicador', 'Quantidade / Valor']],
+      body: [
+        ['Compras em aberto', dados.compras_abertas_qtd + ' itens — ' + fmtBRL(dados.compras_abertas_valor)],
+        ['Compras urgentes',  dados.compras_urgentes + ' pendentes'],
+        ['Medições no período', dados.medicoes_periodo + ' — ' + fmtBRL(dados.medicoes_valor)]
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [201, 169, 97], textColor: 26 },
+      styles: { fontSize: 9, cellPadding: 6 }
+    });
+
+    // Rodapé
+    const totalPaginas = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPaginas; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8).setTextColor(120);
+      doc.text('Gerado em ' + new Date().toLocaleString('pt-BR') + ' — Sistema de Gestão Altor', 40, doc.internal.pageSize.getHeight() - 20);
+      doc.text('Página ' + i + ' / ' + totalPaginas, pageW - 80, doc.internal.pageSize.getHeight() - 20);
+    }
+
+    const nome = `Relatorio_${dados.tipo}_${(dados.empreendimento_nome || 'Empresa').replace(/\s+/g,'_')}_${dados.periodo_fim}.pdf`;
+    doc.save(nome);
+    toast('PDF gerado', 'success');
+  }
+
+  /* ============================================================
+     SCHEMAS DE LISTAGEM (colunas exibidas) E FORMULÁRIOS
+  ============================================================ */
+  const schemaEmpresas = { ordenarPor: 'razao_social', colunas: [
+    { campo: 'razao_social', label: 'Razão Social' },
+    { campo: 'nome_fantasia', label: 'Nome Fantasia' },
+    { campo: 'cnpj', label: 'CNPJ' },
+    { campo: 'categoria', label: 'Categoria' },
+    { campo: 'cidade', label: 'Cidade' },
+    { campo: 'telefone', label: 'Telefone' }
+  ]};
+  const schemaClientes = { ordenarPor: 'nome_completo', colunas: [
+    { campo: 'nome_completo', label: 'Nome' },
+    { campo: 'tipo_pessoa', label: 'Tipo' },
+    { campo: 'cpf_cnpj', label: 'CPF/CNPJ' },
+    { campo: 'classificacao', label: 'Classificação' },
+    { campo: 'telefone', label: 'Telefone' },
+    { campo: 'email', label: 'E-mail' }
+  ]};
+  const schemaEmpreendimentos = { ordenarPor: 'nome', colunas: [
+    { campo: 'nome', label: 'Nome' },
+    { campo: 'codigo_curto', label: 'Código' },
+    { campo: 'cidade', label: 'Cidade' },
+    { campo: 'n_unidades', label: 'Unidades' },
+    { campo: 'vgv_estimado', label: 'VGV', fmt: 'brl' },
+    { campo: 'status', label: 'Status', fmt: 'badge' },
+    { campo: 'percentual_fisico', label: '% Físico' }
+  ]};
+  const schemaContasReceber = { colunas: [
+    { campo: 'descricao', label: 'Descrição' },
+    { campo: 'cliente_id', label: 'Cliente', fmt: 'ref-cliente' },
+    { campo: 'empreendimento_id', label: 'Obra', fmt: 'ref-empreendimento' },
+    { campo: 'valor_original', label: 'Valor', fmt: 'brl' },
+    { campo: 'valor_aberto', label: 'Em aberto', fmt: 'brl' },
+    { campo: 'data_vencimento', label: 'Vencimento', fmt: 'data' },
+    { campo: 'status', label: 'Status', fmt: 'badge' }
+  ]};
+  const schemaContasPagar = { colunas: [
+    { campo: 'descricao', label: 'Descrição' },
+    { campo: 'empresa_id', label: 'Fornecedor', fmt: 'ref-empresa' },
+    { campo: 'empreendimento_id', label: 'Obra', fmt: 'ref-empreendimento' },
+    { campo: 'categoria', label: 'Categoria' },
+    { campo: 'valor_original', label: 'Valor', fmt: 'brl' },
+    { campo: 'valor_aberto', label: 'Em aberto', fmt: 'brl' },
+    { campo: 'data_vencimento', label: 'Vencimento', fmt: 'data' },
+    { campo: 'status', label: 'Status', fmt: 'badge' }
+  ]};
+  const schemaDDA = { colunas: [
+    { campo: 'beneficiario_nome', label: 'Beneficiário' },
+    { campo: 'banco_origem', label: 'Banco' },
+    { campo: 'valor', label: 'Valor', fmt: 'brl' },
+    { campo: 'data_vencimento', label: 'Vencimento', fmt: 'data' },
+    { campo: 'data_disponibilizacao', label: 'Recebido em', fmt: 'data' },
+    { campo: 'status', label: 'Status', fmt: 'badge' }
+  ]};
+  const schemaComissoes = { colunas: [
+    { campo: 'beneficiario_nome', label: 'Beneficiário' },
+    { campo: 'cliente_id', label: 'Cliente', fmt: 'ref-cliente' },
+    { campo: 'empreendimento_id', label: 'Obra', fmt: 'ref-empreendimento' },
+    { campo: 'valor_venda', label: 'VGV', fmt: 'brl' },
+    { campo: 'percentual', label: '%' },
+    { campo: 'valor_parcela', label: 'Parcela', fmt: 'brl' },
+    { campo: 'data_prevista', label: 'Prev.', fmt: 'data' },
+    { campo: 'status', label: 'Status', fmt: 'badge' }
+  ], extraAcao: (d) => d.status === 'A_PAGAR' && !d.conta_pagar_id ?
+      `<button class="btn btn-sm btn-success" onclick="gerarCpComissao('${d.id}')">Gerar CP</button>` : ''
+  };
+  const schemaContratos = { colunas: [
+    { campo: 'numero', label: 'Nº' },
+    { campo: 'tipo', label: 'Tipo' },
+    { campo: 'parte_nome', label: 'Parte' },
+    { campo: 'empreendimento_id', label: 'Obra', fmt: 'ref-empreendimento' },
+    { campo: 'valor_total', label: 'Valor', fmt: 'brl' },
+    { campo: 'data_assinatura', label: 'Assinado em', fmt: 'data' },
+    { campo: 'status', label: 'Status', fmt: 'badge' }
+  ]};
+
+  async function gerarCpComissao(id) {
+    if (!confirm('Gerar Conta a Pagar para esta comissão?')) return;
+    const r = await api('comissao_gerar_cp', { id });
+    if (r.ok) { toast('Conta a pagar gerada', 'success'); navegar(_activeRoute); }
+    else toast(r.error, 'error');
+  }
+
+  /* ============================================================
+     FORMULÁRIOS POR ENTIDADE
+  ============================================================ */
+  const SCHEMAS_FORM = {
+    Empresas: { titulo: 'Empresa / Fornecedor', larga: true, campos: [
+      { campo: 'razao_social', label: 'Razão Social', obrigatorio: true, full: true },
+      { campo: 'nome_fantasia', label: 'Nome Fantasia' },
+      { campo: 'cnpj', label: 'CNPJ' },
+      { campo: 'inscricao_estadual', label: 'Inscrição Estadual' },
+      { campo: 'categoria', label: 'Categoria', tipo: 'select', opcoes: ['EMPREITEIRA','FORNECEDOR_MATERIAL','SERVICO','PROJETISTA','IMOBILIARIA','INSTITUICAO_FINANCEIRA','OUTROS'].map(o => ({ value: o, label: o })) },
+      { campo: 'contato_responsavel', label: 'Contato' },
+      { campo: 'email', label: 'E-mail' },
+      { campo: 'telefone', label: 'Telefone' },
+      { campo: 'endereco', label: 'Endereço', full: true },
+      { campo: 'cidade', label: 'Cidade' },
+      { campo: 'uf', label: 'UF' },
+      { campo: 'chave_pix', label: 'Chave PIX' },
+      { campo: 'banco', label: 'Banco' },
+      { campo: 'agencia', label: 'Agência' },
+      { campo: 'conta', label: 'Conta' },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true },
+      { campo: 'ativo', label: 'Ativo', tipo: 'checkbox', default: true }
+    ]},
+    Clientes: { titulo: 'Cliente', larga: true, campos: [
+      { campo: 'nome_completo', label: 'Nome completo / Razão Social', obrigatorio: true, full: true },
+      { campo: 'tipo_pessoa', label: 'Tipo', tipo: 'select', opcoes: [{value:'PF',label:'PF'},{value:'PJ',label:'PJ'}] },
+      { campo: 'cpf_cnpj', label: 'CPF / CNPJ' },
+      { campo: 'rg', label: 'RG' },
+      { campo: 'data_nascimento', label: 'Data de nascimento', tipo: 'date' },
+      { campo: 'estado_civil', label: 'Estado civil' },
+      { campo: 'profissao', label: 'Profissão' },
+      { campo: 'email', label: 'E-mail' },
+      { campo: 'telefone', label: 'Telefone' },
+      { campo: 'endereco', label: 'Endereço', full: true },
+      { campo: 'cidade', label: 'Cidade' },
+      { campo: 'uf', label: 'UF' },
+      { campo: 'origem_lead', label: 'Origem', tipo: 'select', opcoes: ['INDICACAO','SITE','IMOBILIARIA','MARKETING','OUTROS'].map(o => ({ value: o, label: o })) },
+      { campo: 'classificacao', label: 'Classificação', tipo: 'select', opcoes: ['INVESTIDOR','PRIMEIRA_MORADIA','UPGRADE','OUTROS'].map(o => ({ value: o, label: o })) },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true },
+      { campo: 'ativo', label: 'Ativo', tipo: 'checkbox', default: true }
+    ]},
+    Empreendimentos: { titulo: 'Empreendimento', larga: true, campos: [
+      { campo: 'nome', label: 'Nome', obrigatorio: true, full: true },
+      { campo: 'codigo_curto', label: 'Código curto (ex.: SAV)' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['PLANEJAMENTO','EM_OBRA','ENTREGUE','PAUSADO','CANCELADO'].map(o => ({ value: o, label: o })) },
+      { campo: 'endereco', label: 'Endereço', full: true },
+      { campo: 'cidade', label: 'Cidade' },
+      { campo: 'uf', label: 'UF' },
+      { campo: 'area_terreno', label: 'Área terreno (m²)', tipo: 'number' },
+      { campo: 'area_construida', label: 'Área construída (m²)', tipo: 'number' },
+      { campo: 'n_unidades', label: 'Nº unidades', tipo: 'number', step: '1' },
+      { campo: 'vgv_estimado', label: 'VGV estimado (R$)', tipo: 'money' },
+      { campo: 'custo_total_estimado', label: 'Custo total (R$)', tipo: 'money' },
+      { campo: 'data_inicio_prevista', label: 'Início previsto', tipo: 'date' },
+      { campo: 'data_entrega_prevista', label: 'Entrega prevista', tipo: 'date' },
+      { campo: 'data_inicio_real', label: 'Início real', tipo: 'date' },
+      { campo: 'data_entrega_real', label: 'Entrega real', tipo: 'date' },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    ContasReceber: { titulo: 'Conta a Receber', larga: true, campos: [
+      { campo: 'descricao', label: 'Descrição', obrigatorio: true, full: true },
+      { campo: 'cliente_id', label: 'Cliente', tipo: 'select', tipo_select: 'clientes' },
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos' },
+      { campo: 'categoria', label: 'Categoria', tipo: 'select', opcoes: ['VENDA_UNIDADE','INVESTIDOR','ALUGUEL','OUTROS'].map(o => ({value:o,label:o})) },
+      { campo: 'numero_parcela', label: 'Parcela (ex.: 1/120)' },
+      { campo: 'valor_original', label: 'Valor original (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'valor_pago', label: 'Valor pago (R$)', tipo: 'money', default: 0 },
+      { campo: 'data_emissao', label: 'Emissão', tipo: 'date' },
+      { campo: 'data_vencimento', label: 'Vencimento', tipo: 'date', obrigatorio: true },
+      { campo: 'data_pagamento', label: 'Pagamento', tipo: 'date' },
+      { campo: 'forma_recebimento', label: 'Forma', tipo: 'select', opcoes: ['BOLETO','PIX','TRANSFERENCIA','FINANCIAMENTO_CAIXA','OUTROS'].map(o => ({value:o,label:o})) },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['ABERTO','PARCIAL','PAGO','ATRASADO','CANCELADO'].map(o => ({value:o,label:o})) },
+      { campo: 'juros_multa', label: 'Juros/Multa (R$)', tipo: 'money' },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    ContasPagar: { titulo: 'Conta a Pagar', larga: true, campos: [
+      { campo: 'descricao', label: 'Descrição', obrigatorio: true, full: true },
+      { campo: 'empresa_id', label: 'Fornecedor', tipo: 'select', tipo_select: 'empresas' },
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos' },
+      { campo: 'categoria', label: 'Categoria', tipo: 'select', opcoes: ['MATERIAL','MAO_DE_OBRA','EMPREITADA','PROJETO','LICENCAS_TAXAS','MARKETING','ADMINISTRATIVO','JURIDICO','IMPOSTO','OUTROS'].map(o => ({value:o,label:o})) },
+      { campo: 'etapa_eap', label: 'Etapa da EAP', tipo: 'select', opcoes: ['','M0_PRELIMINARES','M0_TERRAPLENAGEM','M1_FUNDACAO','M2_ESTRUTURA','M3_ALVENARIA','M3_INSTALACOES_HIDRAULICAS','M3_INSTALACOES_ELETRICAS','M4_REVESTIMENTO','M4_ESQUADRIAS','M4_PINTURA','M4_LOUCAS_METAIS','M5_AREA_COMUM','M6_HABITESE','M7_ENTREGA'].map(o => ({value:o,label:o||'(nenhuma)'})) },
+      { campo: 'numero_documento', label: 'Nº Documento (NF, etc.)' },
+      { campo: 'valor_original', label: 'Valor (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'valor_pago', label: 'Valor pago (R$)', tipo: 'money', default: 0 },
+      { campo: 'data_emissao', label: 'Emissão', tipo: 'date' },
+      { campo: 'data_vencimento', label: 'Vencimento', tipo: 'date', obrigatorio: true },
+      { campo: 'data_pagamento', label: 'Pagamento', tipo: 'date' },
+      { campo: 'forma_pagamento', label: 'Forma', tipo: 'select', opcoes: ['BOLETO','PIX','TRANSFERENCIA','CARTAO','DINHEIRO'].map(o => ({value:o,label:o})) },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['ABERTO','PARCIAL','PAGO','ATRASADO','CANCELADO'].map(o => ({value:o,label:o})) },
+      { campo: 'origem', label: 'Origem', tipo: 'select', opcoes: ['MANUAL','DDA','IMPORTACAO'].map(o => ({value:o,label:o})), default: 'MANUAL' },
+      { campo: 'linha_digitavel', label: 'Linha digitável (boleto)', full: true },
+      { campo: 'anexo_url', label: 'URL anexo (Drive)', full: true },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    Orcamentos: { titulo: 'Cotação / Orçamento', larga: true, campos: [
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos', obrigatorio: true },
+      { campo: 'etapa', label: 'Etapa da EAP', tipo: 'select', opcoes: ['M0_PRELIMINARES','M0_TERRAPLENAGEM','M1_FUNDACAO','M2_ESTRUTURA','M3_ALVENARIA','M3_INSTALACOES_HIDRAULICAS','M3_INSTALACOES_ELETRICAS','M4_REVESTIMENTO','M4_ESQUADRIAS','M4_PINTURA','M4_LOUCAS_METAIS','M5_AREA_COMUM','M6_HABITESE','M7_ENTREGA'].map(o => ({value:o,label:o})), obrigatorio: true },
+      { campo: 'grupo_cotacao', label: 'Grupo de cotação (ex.: COT-AÇO-SAV-2026-04)', obrigatorio: true, full: true },
+      { campo: 'material_servico', label: 'Material / Serviço', obrigatorio: true },
+      { campo: 'unidade', label: 'Unidade', tipo: 'select', opcoes: ['UN','KG','M2','M3','VB','MES','H'].map(o => ({value:o,label:o})) },
+      { campo: 'quantidade', label: 'Quantidade', tipo: 'number' },
+      { campo: 'empresa_id', label: 'Fornecedor', tipo: 'select', tipo_select: 'empresas', obrigatorio: true },
+      { campo: 'valor_unitario', label: 'Valor unitário (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'prazo_entrega_dias', label: 'Prazo entrega (dias)', tipo: 'number', step: '1' },
+      { campo: 'condicao_pagamento', label: 'Cond. pagamento (ex.: 28/56/84)' },
+      { campo: 'data_cotacao', label: 'Data da cotação', tipo: 'date' },
+      { campo: 'validade_proposta', label: 'Validade', tipo: 'date' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['PENDENTE','VENCEDOR','PERDEDOR','EM_ANALISE','CANCELADO'].map(o => ({value:o,label:o})) },
+      { campo: 'descricao_detalhada', label: 'Descrição detalhada', tipo: 'textarea', full: true },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true },
+      { campo: 'anexo_url', label: 'URL anexo (Drive)', full: true }
+    ]},
+    Comissoes: { titulo: 'Comissão', larga: true, campos: [
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos', obrigatorio: true },
+      { campo: 'cliente_id', label: 'Cliente (unidade vendida)', tipo: 'select', tipo_select: 'clientes' },
+      { campo: 'beneficiario_tipo', label: 'Tipo de beneficiário', tipo: 'select', opcoes: ['CORRETOR_AUTONOMO','IMOBILIARIA','FUNCIONARIO_INTERNO','INDICADOR'].map(o => ({value:o,label:o})) },
+      { campo: 'beneficiario_id', label: 'Empresa beneficiária (se PJ)', tipo: 'select', tipo_select: 'empresas' },
+      { campo: 'beneficiario_nome', label: 'Nome do beneficiário', obrigatorio: true },
+      { campo: 'valor_venda', label: 'VGV / Valor da venda (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'percentual', label: 'Percentual (%)', tipo: 'number' },
+      { campo: 'parcela', label: 'Parcela (ex.: 1/2)' },
+      { campo: 'valor_parcela', label: 'Valor desta parcela (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'evento_gatilho', label: 'Evento gatilho', tipo: 'select', opcoes: ['ASSINATURA','HABITE_SE','ENTREGA_CHAVES','PERSONALIZADO'].map(o => ({value:o,label:o})) },
+      { campo: 'data_prevista', label: 'Data prevista', tipo: 'date' },
+      { campo: 'data_paga', label: 'Data paga', tipo: 'date' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['A_PAGAR','PAGA','RETIDA','CANCELADA'].map(o => ({value:o,label:o})) },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    Contratos: { titulo: 'Contrato', larga: true, campos: [
+      { campo: 'numero', label: 'Número', obrigatorio: true },
+      { campo: 'tipo', label: 'Tipo', tipo: 'select', opcoes: ['COMPRA_VENDA','EMPREITADA','FORNECIMENTO','PRESTACAO_SERVICO','INVESTIMENTO','LOCACAO','OUTROS'].map(o => ({value:o,label:o})) },
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos' },
+      { campo: 'parte_tipo', label: 'Tipo da parte', tipo: 'select', opcoes: [{value:'CLIENTE',label:'CLIENTE'},{value:'EMPRESA',label:'EMPRESA'}] },
+      { campo: 'parte_nome', label: 'Nome da parte', obrigatorio: true, full: true },
+      { campo: 'objeto', label: 'Objeto', tipo: 'textarea', full: true },
+      { campo: 'valor_total', label: 'Valor total (R$)', tipo: 'money' },
+      { campo: 'forma_pagamento', label: 'Forma de pagamento' },
+      { campo: 'data_assinatura', label: 'Assinatura', tipo: 'date' },
+      { campo: 'data_vigencia_inicio', label: 'Vigência início', tipo: 'date' },
+      { campo: 'data_vigencia_fim', label: 'Vigência fim', tipo: 'date' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['EM_ELABORACAO','ATIVO','DISTRATADO','ENCERRADO','INADIMPLENTE'].map(o => ({value:o,label:o})) },
+      { campo: 'arquivo_url', label: 'URL do arquivo (Drive)', full: true },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    Medicoes: { titulo: 'Medição de Empreiteiro', larga: true, campos: [
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos', obrigatorio: true },
+      { campo: 'empresa_id', label: 'Empreiteira', tipo: 'select', tipo_select: 'empresas', obrigatorio: true },
+      { campo: 'etapa', label: 'Etapa (opcional)', tipo: 'select', opcoes: ['','M0_PRELIMINARES','M0_TERRAPLENAGEM','M1_FUNDACAO','M2_ESTRUTURA','M3_ALVENARIA','M3_INSTALACOES_HIDRAULICAS','M3_INSTALACOES_ELETRICAS','M4_REVESTIMENTO','M4_ESQUADRIAS','M4_PINTURA','M4_LOUCAS_METAIS','M5_AREA_COMUM','M6_HABITESE','M7_ENTREGA'].map(o => ({value:o,label:o||'(nenhuma)'})) },
+      { campo: 'descricao', label: 'Descrição (ex.: Empreitada Estrutura Bloco A)', obrigatorio: true, full: true },
+      { campo: 'valor_orcado', label: 'Valor TOTAL orçado da empreitada (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'numero_medicao', label: 'Nº da medição (ex.: 1/5)' },
+      { campo: 'valor_medicao', label: 'Valor desta medição (R$)', tipo: 'money', obrigatorio: true },
+      { campo: 'percentual_medicao', label: '% físico medido (0-100)', tipo: 'number' },
+      { campo: 'data_medicao', label: 'Data da medição', tipo: 'date' },
+      { campo: 'data_pagamento', label: 'Data prevista de pagamento', tipo: 'date' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['PREVISTA','MEDIDA','APROVADA','PAGA','CANCELADA'].map(o => ({value:o,label:o})) },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    Compras: { titulo: 'Compra', larga: true, campos: [
+      { campo: 'empreendimento_id', label: 'Empreendimento', tipo: 'select', tipo_select: 'empreendimentos', obrigatorio: true },
+      { campo: 'etapa', label: 'Etapa', tipo: 'select', opcoes: ['','M0_PRELIMINARES','M0_TERRAPLENAGEM','M1_FUNDACAO','M2_ESTRUTURA','M3_ALVENARIA','M3_INSTALACOES_HIDRAULICAS','M3_INSTALACOES_ELETRICAS','M4_REVESTIMENTO','M4_ESQUADRIAS','M4_PINTURA','M4_LOUCAS_METAIS','M5_AREA_COMUM','M6_HABITESE','M7_ENTREGA'].map(o => ({value:o,label:o||'(nenhuma)'})) },
+      { campo: 'material_servico', label: 'Material / Serviço', obrigatorio: true, full: true },
+      { campo: 'descricao_detalhada', label: 'Descrição detalhada', tipo: 'textarea', full: true },
+      { campo: 'unidade', label: 'Unidade', tipo: 'select', opcoes: ['UN','KG','M2','M3','VB','MES','H'].map(o => ({value:o,label:o})) },
+      { campo: 'quantidade', label: 'Quantidade', tipo: 'number' },
+      { campo: 'empresa_id', label: 'Fornecedor', tipo: 'select', tipo_select: 'empresas' },
+      { campo: 'valor_total', label: 'Valor total (R$)', tipo: 'money' },
+      { campo: 'condicao_pagamento', label: 'Condição de pagamento' },
+      { campo: 'prazo_entrega_dias', label: 'Prazo de entrega (dias)', tipo: 'number', step: '1' },
+      { campo: 'prioridade', label: 'Prioridade', tipo: 'select', opcoes: ['URGENTE','MODERADA','NORMAL'].map(o => ({value:o,label:o})), default: 'NORMAL' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['ABERTO','EM_NEGOCIACAO','COMPRADO','RECEBIDO','CANCELADO'].map(o => ({value:o,label:o})), default: 'ABERTO' },
+      { campo: 'data_aprovacao', label: 'Data aprovação', tipo: 'date' },
+      { campo: 'data_compra', label: 'Data compra', tipo: 'date' },
+      { campo: 'data_recebimento', label: 'Data recebimento', tipo: 'date' },
+      { campo: 'numero_pedido', label: 'Nº Pedido / NF' },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]},
+    DDA: { titulo: 'Boleto DDA (manual até integração bancária)', larga: true, campos: [
+      { campo: 'banco_origem', label: 'Banco', tipo: 'select', opcoes: ['ITAU','BRADESCO','BB','SICREDI','SANTANDER','OUTROS'].map(o => ({value:o,label:o})) },
+      { campo: 'beneficiario_nome', label: 'Beneficiário' },
+      { campo: 'beneficiario_cnpj', label: 'CNPJ Beneficiário' },
+      { campo: 'nosso_numero', label: 'Nosso número' },
+      { campo: 'linha_digitavel', label: 'Linha digitável', full: true },
+      { campo: 'codigo_barras', label: 'Código de barras', full: true },
+      { campo: 'valor', label: 'Valor (R$)', tipo: 'money' },
+      { campo: 'data_vencimento', label: 'Vencimento', tipo: 'date' },
+      { campo: 'data_emissao', label: 'Emissão', tipo: 'date' },
+      { campo: 'data_disponibilizacao', label: 'Recebido em', tipo: 'date' },
+      { campo: 'status', label: 'Status', tipo: 'select', opcoes: ['RECEBIDO','VINCULADO_CP','PAGO','IGNORADO','CANCELADO'].map(o => ({value:o,label:o})) },
+      { campo: 'observacoes', label: 'Observações', tipo: 'textarea', full: true }
+    ]}
+  };
+
+  /* ============================================================
+     INICIALIZAÇÃO
+  ============================================================ */
+  if (getToken() && getUser()) {
+    iniciarApp();
+  } else {
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+  </script>
+</body>
+</html>
